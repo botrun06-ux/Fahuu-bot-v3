@@ -12,22 +12,20 @@
 
 ◈ About
 
-Assalamu Alaikum! SiZu Bot is a customizable Facebook Messenger bot built with Node.js & JavaScript.
+Assalamu Alaikum! SiZu Bot is a customizable Facebook Messenger bot built with Node.js and JavaScript.
 
-The bot is designed for Messenger groups and includes custom commands, utility features, media tools, AI-related commands and more.
-
-✨ Features
+The bot is designed for Messenger groups and includes custom commands, utility tools, media features, AI-related commands and more.
 
 Feature| Description
 🤖 Messenger Bot| Facebook Messenger group automation
-⚡ Custom Commands| Add and manage your own commands
-🎵 Media Commands| Music & video related commands
+⚡ Custom Commands| Create and manage custom commands
+🎵 Media Tools| Music and video related commands
 🧠 Smart Features| AI and utility-based commands
-🎨 Custom UI| Stylish replies and formatted messages
-🌐 Multi-Language| Supports customizable language files
-🔧 Easy Setup| Simple Node.js based setup
+🎨 Custom UI| Stylish and formatted bot replies
+🌐 Language Support| Customizable language system
+🔧 Easy Setup| Node.js based setup
 
-«⚠️ For educational and personal use. Use the bot responsibly and follow Facebook's terms and policies.»
+«⚠️ For educational and personal use. Please use the bot responsibly and follow applicable platform rules.»
 
 ---
 
@@ -41,12 +39,13 @@ Owner & Developer of SiZu Bot
 
 </div>---
 
-◈ Official Repository
+◈ Repository
 
-<div align="center">""GitHub Repository" (https://img.shields.io/badge/SiZu--BoT-GitHub-181717?style=for-the-badge&logo=github&logoColor=white)" (https://github.com/sumonkhan7263773e-sudo/SiZu-BoT)
+<div align="center">""GitHub" (https://img.shields.io/badge/SiZu--BoT-GitHub-181717?style=for-the-badge&logo=github&logoColor=white)" (https://github.com/sumonkhan7263773e-sudo/SiZu-BoT)
 
-</div>Repository:
-"https://github.com/sumonkhan7263773e-sudo/SiZu-BoT"
+</div>Official Repository
+
+https://github.com/sumonkhan7263773e-sudo/SiZu-BoT
 
 ---
 
@@ -66,26 +65,48 @@ Owner & Developer of SiZu Bot
 
 ◈ Setup
 
+Clone Repository
+
 git clone https://github.com/sumonkhan7263773e-sudo/SiZu-BoT.git
 cd SiZu-BoT
-npm install
-node index.js
 
-Configure your required bot settings and Facebook login/session information according to the project files.
+Install Dependencies
+
+npm install
+
+Start Bot
+
+node index.js
 
 ---
 
-◈ Commands
+◈ Configuration
 
-Commands are located inside the bot's command directory.
+Before starting the bot, configure the required account/session information according to the files included in the repository.
 
-Example:
+Make sure all required dependencies are installed:
 
-scripts/cmds/
+npm install
 
-To create a custom command, add a JavaScript file inside the command directory and follow the existing command structure.
+Then start the bot:
 
-Example:
+node index.js
+
+---
+
+◈ Command Structure
+
+Commands are stored inside the command directory.
+
+scripts/
+└── cmds/
+    ├── intro.js
+    ├── video.js
+    ├── music.js
+    ├── help.js
+    └── ...
+
+A basic command example:
 
 module.exports = {
   config: {
@@ -120,7 +141,10 @@ Role| Access
 
 message.reply("Hello");
 
-api.sendMessage("Hello", event.threadID);
+api.sendMessage(
+  "Hello",
+  event.threadID
+);
 
 api.setMessageReaction(
   "✅",
@@ -131,29 +155,110 @@ api.setMessageReaction(
 
 api.unsendMessage(messageID);
 
-await api.getThreadInfo(event.threadID);
+await api.getThreadInfo(
+  event.threadID
+);
 
-await api.getUserInfo(userID);
-
----
-
-◈ Project Information
-
-Bot Name     : SiZu Bot
-Platform     : Facebook Messenger
-Language     : JavaScript
-Runtime      : Node.js
-Owner        : Ahmed Sumon
-Repository   : SiZu-BoT
+await api.getUserInfo(
+  userID
+);
 
 ---
 
-<div align="center">🚀 SiZu Bot
+◈ Custom Commands
+
+You can create your own commands by adding a JavaScript file inside:
+
+scripts/cmds/
+
+Example:
+
+module.exports = {
+  config: {
+    name: "test",
+    version: "1.0",
+    author: "Ahmed Sumon",
+    countDown: 5,
+    role: 0,
+    shortDescription: "Test command",
+    longDescription: "Simple test command",
+    category: "utility",
+    guide: "{pn}test"
+  },
+
+  onStart: async function ({ message }) {
+    return message.reply(
+      "✅ SiZu Bot is working!"
+    );
+  }
+};
+
+---
+
+◈ Media Commands
+
+SiZu Bot can be extended with media commands such as:
+
+video
+music
+play
+download
+
+Custom media APIs can be connected to individual commands according to the command implementation.
+
+---
+
+◈ Bot Information
+
+╔════════════════════════════╗
+║        SiZu Bot            ║
+╠════════════════════════════╣
+║ Bot      : SiZu Bot        ║
+║ Platform : Messenger       ║
+║ Runtime  : Node.js         ║
+║ Language : JavaScript      ║
+║ Owner    : Ahmed Sumon     ║
+║ Location : Mymensingh      ║
+╚════════════════════════════╝
+
+---
+
+◈ Social Information
+
+Facebook : Ahmed Sumon
+Instagram: sumonahmed7890
+TikTok   : ahmed_sumon6749
+YouTube  : mrsumon6749
+WhatsApp : 01615197003
+
+---
+
+◈ Project Repository
+
+<div align="center">""View Source Code" (https://img.shields.io/badge/View%20Source%20Code-GitHub-181717?style=for-the-badge&logo=github&logoColor=white)" (https://github.com/sumonkhan7263773e-sudo/SiZu-BoT)
+
+""GitHub Stars" (https://img.shields.io/github/stars/sumonkhan7263773e-sudo/SiZu-BoT?style=for-the-badge&logo=github)" (https://github.com/sumonkhan7263773e-sudo/SiZu-BoT)
+
+""GitHub Forks" (https://img.shields.io/github/forks/sumonkhan7263773e-sudo/SiZu-BoT?style=for-the-badge&logo=github)" (https://github.com/sumonkhan7263773e-sudo/SiZu-BoT)
+
+</div>---
+
+◈ Disclaimer
+
+This project is provided for educational and personal purposes.
+
+The developer is not responsible for misuse of the software, account restrictions, or violations caused by improper use.
+
+Use the project responsibly.
+
+---
+
+<div align="center">💙 SiZu Bot
 
 Stay Active • Stay Connected • Enjoy the Community
 
-<br/><sub>Built with ❤️ by <b>Ahmed Sumon</b></sub>
+<br/>Made with ❤️ by Ahmed Sumon
 
-<br/><sub>© 2026 SiZu Bot — All Rights Reserved</sub>
+<br/><sub>© 2026 SiZu Bot • All Rights Reserved</sub>
 
 </div>
