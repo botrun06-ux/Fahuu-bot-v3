@@ -1,16 +1,10 @@
-<div align="center"><picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://readme-typing-svg.herokuapp.com?font=JetBrains+Mono&weight=700&size=22&duration=3000&pause=800&color=00FFD1&background=00000000&center=true&vCenter=true&width=850&lines=SHIZU+BOT;Facebook+Messenger+Bot;Sizuka+Minamoto;Fast+%E2%80%A2+Smart+%E2%80%A2+Powerful+%E2%80%A2+Customizable">
-  <source media="(prefers-color-scheme: light)" srcset="https://readme-typing-svg.herokuapp.com?font=JetBrains+Mono&weight=700&size=22&duration=3000&pause=800&color=0E7C86&background=00000000&center=true&vCenter=true&width=850&lines=SHIZU+BOT;Facebook+Messenger+Bot;Sizuka+Minamoto;Fast+%E2%80%A2+Smart+%E2%80%A2+Powerful+%E2%80%A2+Customizable">
-  <img src="https://readme-typing-svg.herokuapp.com?font=JetBrains+Mono&weight=700&size=22&duration=3000&pause=800&color=0E7C86&background=00000000&center=true&vCenter=true&width=850&lines=SHIZU+BOT;Facebook+Messenger+Bot;Sizuka+Minamoto;Fast+%E2%80%A2+Smart+%E2%80%A2+Powerful+%E2%80%A2+Customizable">
-</picture><br/><br/>
+<div align="center">""Bot" (https://img.shields.io/badge/SHIZU--BOT-00FFD1?style=for-the-badge&logo=github&logoColor=white)" (https://github.com/sumonkhan7263773e-sudo/SiZu-BoT)
+""Node" (https://img.shields.io/badge/Node.js-20.x-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)" (https://nodejs.org/)
+""Platform" (https://img.shields.io/badge/Platform-Messenger-0084FF?style=for-the-badge&logo=messenger&logoColor=white)" (https://www.messenger.com/)
+""Language" (https://img.shields.io/badge/Language-JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)" (https://developer.mozilla.org/en-US/docs/Web/JavaScript)
+""Owner" (https://img.shields.io/badge/Owner-Ahmed%20Sumon-6E40C9?style=for-the-badge&logo=github&logoColor=white)" (https://github.com/sumonkhan7263773e-sudo)
 
-"Bot" (https://img.shields.io/badge/SHIZU--BOT-00FFD1?style=for-the-badge&logo=github&logoColor=white)
-"Node" (https://img.shields.io/badge/Node.js-20.x-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)
-"Platform" (https://img.shields.io/badge/Platform-Messenger-0084FF?style=for-the-badge&logo=messenger&logoColor=white)
-"Language" (https://img.shields.io/badge/Language-JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
-"Owner" (https://img.shields.io/badge/Owner-Ahmed%20Sumon-6E40C9?style=for-the-badge&logo=github&logoColor=white)
-
-<br/>✨ SHIZU BOT — FACEBOOK MESSENGER BOT ✨
+✨ SHIZU BOT — FACEBOOK MESSENGER BOT ✨
 
 Fast • Smart • Powerful • Customizable
 
@@ -42,19 +36,17 @@ Feature| Description
 
 ◈ Highlights
 
-<div align="center">🚀| ⚡| 🧠
-Fast| Powerful| Smart
+🚀 Fast| ⚡ Powerful| 🧠 Smart
 Quick command execution| Custom command system| AI integration
 
-🎬| 👥| 🖼️
-Media| Groups| Images
+🎬 Media| 👥 Groups| 🖼️ Images
 Video & music tools| Group utilities| Image commands
 
-</div>---
+---
 
 ◈ Bot Identity
 
-<div align="center">🌸 Sizuka Minamoto
+🌸 Sizuka Minamoto
 
 SHIZU BOT
 
@@ -62,17 +54,17 @@ Facebook Messenger Bot
 
 Fast • Smart • Powerful • Customizable
 
-</div>---
+---
 
 ◈ Owner
 
-<div align="center">𝙎𝙐𝙈𝙊𝙉 • سُمون
+𝙎𝙐𝙈𝙊𝙉 • سُمون
 
 Ahmed Sumon
 
 Bot Owner & Developer
 
-</div>Information| Details
+Information| Details
 👑 Name| Ahmed Sumon
 🎯 Nickname| Sumon / Prime
 📍 Hometown| Mymensingh, Bangladesh
@@ -83,7 +75,7 @@ Bot Owner & Developer
 
 ◈ Contact
 
-<div align="center">""Facebook" (https://img.shields.io/badge/Facebook-Ahmed%20Sumon-1877F2?style=for-the-badge&logo=facebook&logoColor=white)" (https://facebook.com/Ahmedsumon8790)
+""Facebook" (https://img.shields.io/badge/Facebook-Ahmed%20Sumon-1877F2?style=for-the-badge&logo=facebook&logoColor=white)" (https://facebook.com/Ahmedsumon8790)
 
 ""Instagram" (https://img.shields.io/badge/Instagram-sumonahmed7890-E4405F?style=for-the-badge&logo=instagram&logoColor=white)" (https://instagram.com/sumonahmed7890)
 
@@ -93,17 +85,15 @@ Bot Owner & Developer
 
 ""WhatsApp" (https://img.shields.io/badge/WhatsApp-01615197003-25D366?style=for-the-badge&logo=whatsapp&logoColor=white)" (https://wa.me/8801615197003)
 
-</div>---
+---
 
 ◈ Repository
 
-<div align="center">""GitHub Repository" (https://img.shields.io/badge/GitHub-SiZu--BoT-181717?style=for-the-badge&logo=github&logoColor=white)" (https://github.com/sumonkhan7263773e-sudo/SiZu-BoT)
-
-<br/><br/>
+""GitHub" (https://img.shields.io/badge/GitHub-SiZu--BoT-181717?style=for-the-badge&logo=github&logoColor=white)" (https://github.com/sumonkhan7263773e-sudo/SiZu-BoT)
 
 ⭐ Star the repository if you like this project!
 
-</div>Clone
+Clone
 
 git clone https://github.com/sumonkhan7263773e-sudo/SiZu-BoT.git
 
@@ -165,7 +155,7 @@ Shizu Bot uses a JavaScript-based command system.
 
 You can create your own commands and customize existing ones.
 
-Example:
+Example
 
 commands/
 ├── intro.js
@@ -250,15 +240,15 @@ SiZu-BoT/
 
 You can customize almost every part of the bot:
 
-Bot Name
-Bot Prefix
-Owner Information
-Bot Introduction
-Commands
-API Configuration
-AI Features
-Media Features
-Group Features
+- Bot Name
+- Bot Prefix
+- Owner Information
+- Bot Introduction
+- Commands
+- API Configuration
+- AI Features
+- Media Features
+- Group Features
 
 ---
 
@@ -274,7 +264,7 @@ Users are responsible for how they configure and use the bot. Make sure your usa
 
 ◈ Credits
 
-<div align="center">🌸 SHIZU BOT
+🌸 SHIZU BOT
 
 Sizuka Minamoto
 
@@ -284,10 +274,10 @@ Developed & Customized by
 
 Ahmed Sumon
 
-<br/>Fast • Smart • Powerful • Customizable
+Fast • Smart • Powerful • Customizable
 
-<br/><br/>
+---
 
-⭐ Thanks for visiting the repository! ⭐
+<div align="center">⭐ Thanks for visiting the repository! ⭐
 
 </div>
