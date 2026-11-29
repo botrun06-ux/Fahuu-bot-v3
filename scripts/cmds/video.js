@@ -1,96 +1,93 @@
+const axios = require("axios");
 const fs = require("fs-extra");
 const path = require("path");
-const ytdl = require("@distube/ytdl-core");
 
 module.exports = {
   config: {
     name: "video",
     aliases: ["v"],
-    version: "4.0",
+    version: "5.0",
     author: "Sumon",
     countDown: 10,
     role: 0,
-    description: { en: "Download video from YouTube direct, no API" },
+    description: { en: "Video by name - Piped, no 429" },
     category: "media",
-    guide: { en: "{pn} <name or link>" }
+    guide: { en: "{pn} <video name>" }
   },
   langs: {
     en: {
-      noInput: "× Baby, please provide a video name or link!",
-      noResult: "× No results found.",
+      noInput: "× Baby, video er nam de!",
+      noResult: "× Pai nai, arekta nam de.",
       success: "✅ Here's your video baby\n\n• Title: %1",
-      error: "× Error: %1\n•WhatsApp: 01615197003"
+      error: "× Error: %1"
     }
   },
-
   onStart: async function ({ api, event, args, message, getLang }) {
-    const authorName = String.fromCharCode(83, 117, 109, 111, 110);
-    if (this.config.author !== authorName) {
-      return api.sendMessage("You are not authorized to change the author name.", event.threadID, event.messageID);
-    }
-
+    if (this.config.author !== "Sumon") return api.sendMessage("Author change kora jabe na.", event.threadID, event.messageID);
     const input = args.join(" ");
     if (!input) return message.reply(getLang("noInput"));
-
     try {
       api.setMessageReaction("🐤", event.messageID, () => {}, true);
 
-      let url = input;
-      // Jodi link na diye nam dey, taile search kore link banabo
-      const isUrl = input.includes("youtube.com") || input.includes("youtu.be");
-      if (!isUrl) {
-        // yt-search chara simple search - ytdl diye direct search hoy na, tai yt-search use korbo
-        // Jodi yt-search na thake, link hisabe dhore nibo
-        try {
-          const ytSearch = require("yt-search");
-          const r = await ytSearch(input);
-          if (!r.videos || !r.videos.length) return message.reply(getLang("noResult"));
-          url = r.videos[0].url;
-        } catch (e) {
-          // yt-search na thakle google search fallback
-          return message.reply("× Age eita install kor: npm install yt-search @distube/ytdl-core");
+      // Piped server list - ekta na cholle arekta
+      const pipeds = ["https://piped.video", "https://pipedapi.kavin.rocks", "https://pipedapi-libre.kavin.rocks"];
+      let videoId = null, title = "Video";
+      let searchUrl = input;
+
+      // Link dile ID ber korbo, nam dile search korbo
+      const m = input.match(/(?:v=|youtu\.be\/|shorts\/)([a-zA-Z0-9_-]{11})/);
+      if (m) {
+        videoId = m[1];
+      } else {
+        let found = false;
+        for (let base of pipeds) {
+          try {
+            const s = await axios.get(`${base}/api/search`, { params: { q: input, filter: "videos" }, timeout: 15000 });
+            const items = s.data?.items || s.data;
+            if (items && items.length) {
+              videoId = items[0].url?.split("v=")[1] || items[0].id;
+              title = items[0].title || title;
+              found = true; break;
+            }
+          } catch(e) { console.log("search fail", base, e.message); }
         }
+        if (!found) return message.reply(getLang("noResult"));
       }
 
-      if (!ytdl.validateURL(url)) return message.reply(getLang("noResult"));
-
-      const info = await ytdl.getInfo(url);
-      const title = info.videoDetails.title;
+      // Video stream ana
+      let downloadLink = null;
+      for (let base of pipeds) {
+        try {
+          const r = await axios.get(`${base}/api/streams/${videoId}`, { timeout: 20000 });
+          title = r.data.title || title;
+          // 360p mp4 khujbo, na paile jekono mp4
+          const streams = r.data.videoStreams || [];
+          let v = streams.find(x => x.quality === "360p" && x.mimeType?.includes("mp4")) || streams.find(x => x.mimeType?.includes("mp4")) || streams[0];
+          if (v?.url) { downloadLink = v.url; break; }
+        } catch(e) { console.log("streams fail", base, e.message); }
+      }
+      if (!downloadLink) throw new Error("Piped theke video pai nai, 1 min por try kor");
 
       const cacheDir = path.join(__dirname, "cache");
       if (!fs.existsSync(cacheDir)) fs.mkdirSync(cacheDir, { recursive: true });
       const filePath = path.join(cacheDir, `video_${Date.now()}.mp4`);
 
-      // 360p mp4 - Messenger e boro file jay na, tai choto quality
-      const stream = ytdl(url, {
-        quality: "18",
-        filter: "audioandvideo",
-        highWaterMark: 1 << 25
-      });
-
+      const res = await axios({ url: downloadLink, method: "GET", responseType: "stream", headers: { "User-Agent": "Mozilla/5.0" } });
       const writer = fs.createWriteStream(filePath);
-      stream.pipe(writer);
+      res.data.pipe(writer);
 
       writer.on("finish", () => {
-        // File 25MB er beshi hoile Messenger nibe na
-        const stats = fs.statSync(filePath);
-        if (stats.size > 25 * 1024 * 1024) {
-          fs.unlinkSync(filePath);
-          return message.reply("× Video ta 25MB er beshi, Messenger e jabe na. Choto video try kor.");
-        }
         message.reply({ body: getLang("success", title), attachment: fs.createReadStream(filePath) }, () => {
           api.setMessageReaction("✅", event.messageID, () => {}, true);
           if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
         });
       });
-
-      writer.on("error", (err) => { throw err; });
-      stream.on("error", (err) => { throw err; });
+      writer.on("error", (e) => { throw e; });
 
     } catch (err) {
       console.error(err);
       api.setMessageReaction("❌", event.messageID, () => {}, true);
-      return message.reply(getLang("error", err.message || "Download failed!"));
+      return message.reply(getLang("error", err.message));
     }
   }
 };
