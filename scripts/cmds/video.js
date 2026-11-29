@@ -1,16 +1,16 @@
-const axios = require("axios");
 const fs = require("fs-extra");
 const path = require("path");
+const ytdl = require("@distube/ytdl-core");
 
 module.exports = {
   config: {
     name: "video",
     aliases: ["v"],
-    version: "3.1",
+    version: "4.0",
     author: "Sumon",
     countDown: 10,
     role: 0,
-    description: { en: "Download video from YouTube (by name or link)" },
+    description: { en: "Download video from YouTube direct, no API" },
     category: "media",
     guide: { en: "{pn} <name or link>" }
   },
@@ -19,7 +19,7 @@ module.exports = {
       noInput: "× Baby, please provide a video name or link!",
       noResult: "× No results found.",
       success: "✅ Here's your video baby\n\n• Title: %1",
-      error: "× API error: %1\n•WhatsApp: 01615197003"
+      error: "× Error: %1\n•WhatsApp: 01615197003"
     }
   },
 
@@ -35,78 +35,60 @@ module.exports = {
     try {
       api.setMessageReaction("🐤", event.messageID, () => {}, true);
 
-      const checkurl = /^(?:https?:\/\/)?(?:m\.|www\.)?(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=|shorts\/))((\w|-){11})(?:\S+)?$/;
-      let videoID;
-      let searchUrl = input;
-
-      if (checkurl.test(input)) {
-        videoID = input.match(checkurl)[1];
-        searchUrl = `https://www.youtube.com/watch?v=${videoID}`;
-      } else {
-        // ager API diye search korbo
-        const base = await axios.get(`https://raw.githubusercontent.com/aura-mahmud/HINATA/main/baseApiUrl.json`);
-        const apiUrl = base.data.mahmud;
-        const s = await axios.get(`${apiUrl}/api/ytb/search?q=${encodeURIComponent(input)}`);
-        const results = s.data.results;
-        if (!results || results.length === 0) return message.reply(getLang("noResult"));
-        videoID = results[0].id;
-        searchUrl = `https://www.youtube.com/watch?v=${videoID}`;
+      let url = input;
+      // Jodi link na diye nam dey, taile search kore link banabo
+      const isUrl = input.includes("youtube.com") || input.includes("youtu.be");
+      if (!isUrl) {
+        // yt-search chara simple search - ytdl diye direct search hoy na, tai yt-search use korbo
+        // Jodi yt-search na thake, link hisabe dhore nibo
+        try {
+          const ytSearch = require("yt-search");
+          const r = await ytSearch(input);
+          if (!r.videos || !r.videos.length) return message.reply(getLang("noResult"));
+          url = r.videos[0].url;
+        } catch (e) {
+          // yt-search na thakle google search fallback
+          return message.reply("× Age eita install kor: npm install yt-search @distube/ytdl-core");
+        }
       }
+
+      if (!ytdl.validateURL(url)) return message.reply(getLang("noResult"));
+
+      const info = await ytdl.getInfo(url);
+      const title = info.videoDetails.title;
 
       const cacheDir = path.join(__dirname, "cache");
       if (!fs.existsSync(cacheDir)) fs.mkdirSync(cacheDir, { recursive: true });
       const filePath = path.join(cacheDir, `video_${Date.now()}.mp4`);
 
-      let downloadLink = null;
-      let finalTitle = "YouTube Video";
-      let lastErr = null;
+      // 360p mp4 - Messenger e boro file jay na, tai choto quality
+      const stream = ytdl(url, {
+        quality: "18",
+        filter: "audioandvideo",
+        highWaterMark: 1 << 25
+      });
 
-      // API 1 - ager ta
-      try {
-        const base = await axios.get(`https://raw.githubusercontent.com/aura-mahmud/HINATA/main/baseApiUrl.json`);
-        const apiUrl = base.data.mahmud;
-        const res = await axios.get(`${apiUrl}/api/ytb/get?id=${videoID}&type=video`, { timeout: 20000 });
-        if (res.data?.data?.downloadLink) {
-          downloadLink = res.data.data.downloadLink;
-          finalTitle = res.data.data.title || finalTitle;
-        }
-      } catch (e) { lastErr = e; console.log("API1 fail:", e.message); }
-
-      // API 2 - backup, vreden - eita real
-      if (!downloadLink) {
-        try {
-          const res = await axios.get(`https://api.vreden.my.id/api/ytmp4?url=${encodeURIComponent(searchUrl)}`, { timeout: 20000 });
-          const d = res.data.result || res.data;
-          const link = d.download?.url || d.url || d.downloadLink;
-          if (link) { downloadLink = link; finalTitle = d.title || finalTitle; }
-        } catch (e) { lastErr = e; console.log("API2 fail:", e.message); }
-      }
-
-      // API 3 - backup, savetube style
-      if (!downloadLink) {
-        try {
-          const res = await axios.get(`https://api.ryzumi.vip/api/downloader/ytmp4?url=${encodeURIComponent(searchUrl)}`, { timeout: 20000 });
-          const link = res.data?.url || res.data?.result?.url || res.data?.download;
-          if (link) { downloadLink = link; finalTitle = res.data?.title || finalTitle; }
-        } catch (e) { lastErr = e; console.log("API3 fail:", e.message); }
-      }
-
-      if (!downloadLink) throw new Error(lastErr?.message || "Sob API down!");
-
-      const response = await axios({ url: downloadLink, method: 'GET', responseType: 'stream', headers: { "User-Agent": "Mozilla/5.0" } });
       const writer = fs.createWriteStream(filePath);
-      response.data.pipe(writer);
+      stream.pipe(writer);
 
-      writer.on('finish', () => {
-        message.reply({ body: getLang("success", finalTitle), attachment: fs.createReadStream(filePath) }, () => {
+      writer.on("finish", () => {
+        // File 25MB er beshi hoile Messenger nibe na
+        const stats = fs.statSync(filePath);
+        if (stats.size > 25 * 1024 * 1024) {
+          fs.unlinkSync(filePath);
+          return message.reply("× Video ta 25MB er beshi, Messenger e jabe na. Choto video try kor.");
+        }
+        message.reply({ body: getLang("success", title), attachment: fs.createReadStream(filePath) }, () => {
           api.setMessageReaction("✅", event.messageID, () => {}, true);
           if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
         });
       });
-      writer.on('error', (err) => { throw err; });
+
+      writer.on("error", (err) => { throw err; });
+      stream.on("error", (err) => { throw err; });
 
     } catch (err) {
-      console.error("error:", err);
+      console.error(err);
       api.setMessageReaction("❌", event.messageID, () => {}, true);
       return message.reply(getLang("error", err.message || "Download failed!"));
     }
