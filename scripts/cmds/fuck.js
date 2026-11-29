@@ -1,122 +1,142 @@
+const axios = require("axios");
 const fs = require("fs-extra");
-const Canvas = require("canvas");
 const path = require("path");
 
-const ACCESS_TOKEN = "350685531728|62f8ce9f74b12f84c123cc23437a4a32";
+const API_CONFIG_URL = "https://raw.githubusercontent.com/xalmandevv/xalmanx210/refs/heads/main/apis.json";
+const API_KEY = "xalman-canvas";
+let apiBaseUrl = null;
+let apiConfigRequest = null;
 
-const access = ["61570641868681", "61583288650615"];
+async function getApiBaseUrl() {
+  if (apiBaseUrl) return apiBaseUrl;
 
-const backgrounds = [
-  "https://i.imgur.com/3i8Rxbu.jpeg"
-];
+  if (!apiConfigRequest) {
+    apiConfigRequest = axios
+      .get(API_CONFIG_URL, { timeout: 15000 })
+      .then(({ data }) => {
+        const baseUrl = data?.[API_KEY];
+
+        if (typeof baseUrl !== "string" || !baseUrl.trim()) {
+          throw new Error(`Missing API key in apis.json: ${API_KEY}`);
+        }
+
+        apiBaseUrl = baseUrl.replace(/\/+$/, "");
+        return apiBaseUrl;
+      })
+      .finally(() => {
+        apiConfigRequest = null;
+      });
+  }
+
+  return apiConfigRequest;
+}
+
+async function getUserName(api, userID) {
+  try {
+    const info = await api.getUserInfo(userID);
+    return info[userID]?.name || "User";
+  } catch {
+    return "User";
+  }
+}
+
+async function fetchWithRetry(url, retries = 3, delay = 3000) {
+  let lastErr;
+  for (let i = 0; i < retries; i++) {
+    try {
+      const res = await axios.get(url, {
+        responseType: "arraybuffer",
+        timeout: 90000,
+        validateStatus: () => true,
+        headers: { "User-Agent": "Mozilla/5.0" }
+      });
+      const ct = res.headers["content-type"] || "";
+      if (ct.includes("image")) return res;
+      lastErr = new Error("Server returned non-image response");
+    } catch (e) {
+      lastErr = e;
+    }
+    if (i < retries - 1) await new Promise(r => setTimeout(r, delay));
+  }
+  throw lastErr || new Error("Request failed");
+}
 
 module.exports = {
   config: {
     name: "fuck",
-    version: "4.0",
+    aliases: ["fk", "fuck"],
+    version: "4.5",
     author: "Inno Alt",
-    role: 0,
     countDown: 5,
-    shortDescription: "fuck image effect",
-    longDescription: "Create a fuck image with tagged user.",
-    category: "FUN & SOCIAL",
-    guide: {
-      en: "{pn} @mention\n{pn} reply\n{pn} uid"
-    }
+    role: 3,
+    shortDescription: "Fuck canvas - explicit couple image",
+    longDescription: "Sender on id1, target (mention/reply/UID) on id2",
+    category: "NSFW",
+    guide: { en: "{pn} @user | reply | {pn} <uid>" }
   },
 
-  onStart: async function ({ api, event, message, usersData }) {
+  onStart: async function ({ api, event, args }) {
+    const { threadID, messageID, mentions, messageReply, senderID } = event;
 
-    api.setMessageReaction("🕜", event.messageID, () => {}, true);
+    let id1 = senderID;
+    let id2 = null;
 
-    const senderID = event.senderID;
-
-    let targetID = null;
-
-    if (event.messageReply?.senderID) {
-      targetID = event.messageReply.senderID;
-    } 
-    else if (Object.keys(event.mentions || {}).length > 0) {
-      targetID = Object.keys(event.mentions)[0];
-    } 
+    const mIDs = Object.keys(mentions || {}).filter(id => id !== senderID);
+    if (mIDs.length > 0) id2 = mIDs[0];
+    else if (messageReply && messageReply.senderID) id2 = messageReply.senderID;
     else {
-      const match = event.body?.match(/\b\d{8,20}\b/);
-      if (match) targetID = match[0];
+      const uidArg = args.find(a => /^\d{6,}$/.test(a));
+      if (uidArg) id2 = uidArg;
     }
 
-    if (!targetID) {
-      return message.reply("❌ | Please mention/reply or provide a valid UID.");
+    if (!id2) {
+      return api.sendMessage(
+        "⚠️ Please mention, reply to, or provide the UID of the other user.\n" +
+        "Example: fuck2 @user  |  reply with fuck2  |  fuck2 61596383823942",
+        threadID, messageID
+      );
     }
 
-    if (access.includes(targetID)) {
-      return message.reply("YOU CAN TRY SUCK HER DICK 😌🥀.");
-    }
+    let outPath = null;
 
     try {
-      const senderName = await usersData.getName(senderID).catch(() => "You");
-      const targetName = await usersData.getName(targetID).catch(() => "Friend");
+      api.setMessageReaction("⏳", messageID, () => {}, true);
 
-      const senderAvatar = `https://graph.facebook.com/${senderID}/picture?width=512&height=512&access_token=${ACCESS_TOKEN}`;
-      const targetAvatar = `https://graph.facebook.com/${targetID}/picture?width=512&height=512&access_token=${ACCESS_TOKEN}`;
-
-      const bg = backgrounds[Math.floor(Math.random() * backgrounds.length)];
-
-      const [sImg, tImg, bgImg] = await Promise.all([
-        Canvas.loadImage(senderAvatar),
-        Canvas.loadImage(targetAvatar),
-        Canvas.loadImage(bg)
+      const [base, senderName, targetName] = await Promise.all([
+        getApiBaseUrl(),
+        getUserName(api, id1),
+        getUserName(api, id2)
       ]);
 
-      const canvas = Canvas.createCanvas(713, 420);
-      const ctx = canvas.getContext("2d");
+      const url = `${base}/api/fuck2?id1=${encodeURIComponent(id1)}&id2=${encodeURIComponent(id2)}`;
 
-      ctx.drawImage(bgImg, 0, 0, canvas.width, canvas.height);
+      const response = await fetchWithRetry(url, 3, 3000);
 
-      const sP = { x: 94, y: 280, r: 60 };
-      const tP = { x: 180, y: 110, r: 60 };
+      const cacheDir = path.join(__dirname, "cache");
+      await fs.ensureDir(cacheDir);
+      outPath = path.join(cacheDir, `fuck2_${Date.now()}.png`);
+      await fs.writeFile(outPath, Buffer.from(response.data));
 
-      const drawAvatar = (img, pos) => {
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(pos.x, pos.y, pos.r, 0, Math.PI * 2);
-        ctx.closePath();
-        ctx.clip();
-        ctx.drawImage(
-          img,
-          pos.x - pos.r,
-          pos.y - pos.r,
-          pos.r * 2,
-          pos.r * 2
-        );
-        ctx.restore();
-      };
+      api.setMessageReaction("🔥", messageID, () => {}, true);
 
-      drawAvatar(sImg, sP);
-      drawAvatar(tImg, tP);
+      const body = `💀 ${senderName} 𝗙𝗨𝗖𝗞𝗘𝗗 ${targetName} 😈`;
 
-      const imgPath = path.join(
-        __dirname,
-        "tmp",
-        `${senderID}_${targetID}.png`
-      );
-
-      await fs.ensureDir(path.dirname(imgPath));
-      fs.writeFileSync(imgPath, canvas.toBuffer());
-
-      message.reply(
-        {
-          body: `${senderName} fucked ${targetName} 🥵🫦`,
-          attachment: fs.createReadStream(imgPath)
-        },
-        () => {
-          fs.unlinkSync(imgPath);
-          api.setMessageReaction("✅", event.messageID, () => {}, true);
-        }
-      );
+      return api.sendMessage({
+        body,
+        attachment: fs.createReadStream(outPath)
+      }, threadID, async () => {
+        if (outPath && fs.existsSync(outPath)) await fs.unlink(outPath);
+      }, messageID);
 
     } catch (err) {
       console.error(err);
-      message.reply("❌ | Something went wrong while generating image.");
+      if (outPath && fs.existsSync(outPath)) await fs.unlink(outPath);
+      api.setMessageReaction("❌", messageID, () => {}, true);
+      return api.sendMessage(
+        "❌ 𝗦𝗲𝗿𝘃𝗲𝗿 𝗯𝘂𝘀𝘆 𝗼𝗿 𝗿𝗲𝗻𝗱𝗲𝗿 𝗶𝘀 𝙬𝙖𝙠𝙞𝙣𝙜 𝙪𝙥 💤\n" +
+        "⏳ Please try again in 20-30 seconds.",
+        threadID, messageID
+      );
     }
   }
 };
