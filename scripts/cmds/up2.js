@@ -8,7 +8,7 @@ module.exports = {
   config: {
     name: "uptime2",
     aliases: ["upt2", "up2"],
-    version: "3.0",
+    version: "4.0",
     author: "Sumon",
     countDown: 15,
     role: 0,
@@ -20,7 +20,13 @@ module.exports = {
     }
   },
 
-  onStart: async function ({ message, event, usersData, threadsData, api }) {
+  onStart: async function ({
+    message,
+    event,
+    usersData,
+    threadsData,
+    api
+  }) {
 
     // ==========================================
     // 🎬 ADD YOUR VIDEO LINKS HERE
@@ -49,7 +55,9 @@ module.exports = {
 
     if (validVideos.length > 0) {
       randomVideo =
-        validVideos[Math.floor(Math.random() * validVideos.length)];
+        validVideos[
+          Math.floor(Math.random() * validVideos.length)
+        ];
     }
 
     const startTime = Date.now();
@@ -65,52 +73,101 @@ module.exports = {
 
       const uptime = process.uptime();
 
-      const days = Math.floor(uptime / 86400);
-      const hours = Math.floor((uptime % 86400) / 3600);
-      const minutes = Math.floor((uptime % 3600) / 60);
-      const seconds = Math.floor(uptime % 60);
+      const days = Math.floor(
+        uptime / 86400
+      );
+
+      const hours = Math.floor(
+        (uptime % 86400) / 3600
+      );
+
+      const minutes = Math.floor(
+        (uptime % 3600) / 60
+      );
+
+      const seconds = Math.floor(
+        uptime % 60
+      );
+
+      // ==========================================
+      // 💾 RAM
+      // ==========================================
 
       const totalMemory = os.totalmem();
       const freeMemory = os.freemem();
-      const usedMemory = totalMemory - freeMemory;
+      const usedMemory =
+        totalMemory - freeMemory;
 
       const memPercentage =
-        ((usedMemory / totalMemory) * 100).toFixed(1);
+        (
+          (usedMemory / totalMemory) * 100
+        ).toFixed(1);
 
       const barLength = 10;
 
       const filledBar = Math.min(
         barLength,
-        Math.round((memPercentage / 100) * barLength)
+        Math.round(
+          (memPercentage / 100) *
+            barLength
+        )
       );
 
       const ramBar =
         "█".repeat(filledBar) +
-        "▒".repeat(barLength - filledBar);
+        "▒".repeat(
+          barLength - filledBar
+        );
 
       const usedMemoryGB =
-        (usedMemory / 1024 / 1024 / 1024).toFixed(2);
+        (
+          usedMemory /
+          1024 /
+          1024 /
+          1024
+        ).toFixed(2);
 
       const totalMemoryGB =
-        (totalMemory / 1024 / 1024 / 1024).toFixed(2);
+        (
+          totalMemory /
+          1024 /
+          1024 /
+          1024
+        ).toFixed(2);
 
-      const cpuModel = os.cpus()[0]?.model || "Unknown CPU";
+      // ==========================================
+      // 🖥️ CPU
+      // ==========================================
 
-      const nodeVersion = process.version;
+      const cpuModel =
+        os.cpus()[0]?.model ||
+        "Unknown CPU";
 
-      const botPing = Date.now() - startTime;
+      const nodeVersion =
+        process.version;
 
-      const bangladeshTime = new Date().toLocaleString("en-US", {
-        timeZone: "Asia/Dhaka",
-        weekday: "long",
-        year: "numeric",
-        month: "long",
-        day: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-        second: "2-digit",
-        hour12: true
-      });
+      const botPing =
+        Date.now() - startTime;
+
+      // ==========================================
+      // 🇧🇩 BANGLADESH TIME
+      // ==========================================
+
+      const bangladeshTime =
+        new Date().toLocaleString(
+          "en-US",
+          {
+            timeZone: "Asia/Dhaka",
+            weekday: "long",
+            year: "numeric",
+            month: "long",
+            day: "numeric",
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit",
+            hour12: true
+          }
+        );
 
       // ==========================================
       // 🖼️ MEDIA BAN CHECK
@@ -119,18 +176,28 @@ module.exports = {
       let mediaBan = false;
 
       try {
+
         mediaBan =
-          (await threadsData.get(event.threadID, "mediaBan")) || false;
+          (
+            await threadsData.get(
+              event.threadID,
+              "mediaBan"
+            )
+          ) || false;
+
       } catch (e) {
+
         mediaBan = false;
+
       }
 
-      const mediaStatus = mediaBan
-        ? "🚫 Restricted"
-        : "✅ Active";
+      const mediaStatus =
+        mediaBan
+          ? "🚫 Restricted"
+          : "✅ Active";
 
       // ==========================================
-      // 📋 DASHBOARD
+      // 📋 FULL SYSTEM DASHBOARD
       // ==========================================
 
       const dashboard = `
@@ -164,100 +231,188 @@ Created by: ${this.config.author}
 `;
 
       // ==========================================
-      // 🔄 LOADING
+      // 🔄 LOADING STATUS
       // ==========================================
 
       const loadingFrames = [
-        "『 ▒▒▒▒▒▒▒▒▒▒ 』 0%",
-        "『 ██▒▒▒▒▒▒▒▒ 』 25%",
-        "『 █████▒▒▒▒▒ 』 50%",
-        "『 ███████▒▒▒ 』 75%",
-        "『 ██████████ 』 100%"
+        "『 ▒▒▒▒▒▒▒▒▒▒ 』 0%\n🔍 System Finding...",
+        "『 ██▒▒▒▒▒▒▒▒ 』 25%\n🔎 System Checking...",
+        "『 █████▒▒▒▒▒ 』 50%\n⚙️ System Processing...",
+        "『 ███████▒▒▒ 』 75%\n📊 System Loading...",
+        "『 ██████████ 』 100%\n✅ System Ready!"
       ];
 
-      let sentMessage = await message.reply(
-        `⚙️ ${bold("SHIZU BOT SYSTEM")}\n\n${loadingFrames[0]}`
-      );
-
       const sleep = ms =>
-        new Promise(resolve => setTimeout(resolve, ms));
-
-      // ==========================================
-      // 🔄 LOADING ANIMATION
-      // ==========================================
-
-      for (let i = 1; i < loadingFrames.length; i++) {
-
-        await sleep(500);
-
-        await api.editMessage(
-          `⚙️ ${bold("SHIZU BOT SYSTEM")}\n\n${loadingFrames[i]}\n\n` +
-          (i === loadingFrames.length - 1
-            ? dashboard
-            : "🔄 Fetching system information..."),
-          sentMessage.messageID
+        new Promise(resolve =>
+          setTimeout(resolve, ms)
         );
+
+      // ==========================================
+      // 🚀 SEND FIRST LOADING MESSAGE
+      // ==========================================
+
+      let loadingMessage =
+        await message.reply(
+          loadingFrames[0]
+        );
+
+      // ==========================================
+      // 🔄 UPDATE LOADING STATUS
+      // ==========================================
+
+      for (
+        let i = 1;
+        i < loadingFrames.length;
+        i++
+      ) {
+
+        await sleep(700);
+
+        try {
+
+          await api.editMessage(
+            loadingFrames[i],
+            loadingMessage.messageID
+          );
+
+        } catch (editError) {
+
+          console.error(
+            "Loading edit error:",
+            editError
+          );
+
+        }
       }
 
       // ==========================================
-      // 🎬 SEND RANDOM VIDEO
+      // ⏳ SMALL DELAY AFTER 100%
+      // ==========================================
+
+      await sleep(500);
+
+      // ==========================================
+      // 🗑️ DELETE LOADING MESSAGE
+      // ==========================================
+
+      try {
+
+        await api.unsendMessage(
+          loadingMessage.messageID
+        );
+
+      } catch (deleteError) {
+
+        console.error(
+          "Loading delete error:",
+          deleteError
+        );
+
+      }
+
+      // ==========================================
+      // 🎬 SEND FULL SYSTEM + RANDOM VIDEO
       // ==========================================
 
       if (randomVideo) {
 
         try {
 
-          const tempDir = path.join(
-            __dirname,
-            "cache"
+          // ==========================================
+          // 📁 CREATE CACHE DIRECTORY
+          // ==========================================
+
+          const tempDir =
+            path.join(
+              __dirname,
+              "cache"
+            );
+
+          await fs.ensureDir(
+            tempDir
           );
 
-          await fs.ensureDir(tempDir);
+          // ==========================================
+          // 🎥 TEMP VIDEO PATH
+          // ==========================================
 
-          const videoPath = path.join(
-            tempDir,
-            `uptime_${Date.now()}.mp4`
-          );
+          const videoPath =
+            path.join(
+              tempDir,
+              `uptime_${Date.now()}.mp4`
+            );
 
-          const response = await axios({
-            method: "GET",
-            url: randomVideo,
-            responseType: "stream",
-            timeout: 30000
-          });
+          // ==========================================
+          // ⬇️ DOWNLOAD VIDEO
+          // ==========================================
+
+          const response =
+            await axios({
+              method: "GET",
+              url: randomVideo,
+              responseType: "stream",
+              timeout: 30000
+            });
 
           const writer =
-            fs.createWriteStream(videoPath);
+            fs.createWriteStream(
+              videoPath
+            );
 
-          response.data.pipe(writer);
+          response.data.pipe(
+            writer
+          );
 
-          await new Promise((resolve, reject) => {
+          // ==========================================
+          // ⏳ WAIT FOR DOWNLOAD
+          // ==========================================
 
-            writer.on("finish", resolve);
-            writer.on("error", reject);
+          await new Promise(
+            (resolve, reject) => {
 
-          });
+              writer.on(
+                "finish",
+                resolve
+              );
+
+              writer.on(
+                "error",
+                reject
+              );
+
+            }
+          );
+
+          // ==========================================
+          // 📤 SEND DASHBOARD + VIDEO
+          // ==========================================
 
           await message.reply({
             body: dashboard,
-            attachment: fs.createReadStream(videoPath)
+            attachment:
+              fs.createReadStream(
+                videoPath
+              )
           });
 
-          // Delete temporary video
-          setTimeout(async () => {
+          // ==========================================
+          // 🗑️ DELETE TEMP VIDEO
+          // ==========================================
 
-            try {
-              await fs.remove(videoPath);
-            } catch (e) {}
+          setTimeout(
+            async () => {
 
-          }, 10000);
+              try {
 
-          // Remove loading message
-          try {
-            await api.unsendMessage(
-              sentMessage.messageID
-            );
-          } catch (e) {}
+                await fs.remove(
+                  videoPath
+                );
+
+              } catch (e) {}
+
+            },
+            10000
+          );
 
         } catch (videoError) {
 
@@ -266,21 +421,27 @@ Created by: ${this.config.author}
             videoError
           );
 
-          // Video failed → send dashboard only
-          await api.editMessage(
+          // ==========================================
+          // ⚠️ VIDEO FAILED
+          // ==========================================
+
+          await message.reply(
             dashboard +
-            "\n\n⚠️ Video could not be loaded.",
-            sentMessage.messageID
+            "\n\n⚠️ Video could not be loaded."
           );
         }
 
       } else {
 
-        await api.editMessage(
+        // ==========================================
+        // ⚠️ NO VIDEO
+        // ==========================================
+
+        await message.reply(
           dashboard +
-          "\n\n⚠️ No video link has been added yet.",
-          sentMessage.messageID
+          "\n\n⚠️ No video link has been added yet."
         );
+
       }
 
     } catch (err) {
@@ -293,6 +454,7 @@ Created by: ${this.config.author}
       return message.reply(
         "❌ Error: System data fetch failed."
       );
+
     }
   }
 };
