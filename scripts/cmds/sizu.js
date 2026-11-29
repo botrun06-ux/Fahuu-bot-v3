@@ -15,31 +15,34 @@ const VIDEOS = [
 ];
 
 const CAPTIONS = [
-    "✨ A little glimpse of Sizu — always here, always active. 🎀",
-    "💫 Say hello to Sizu, your cute little Messenger companion. 🤖❤️",
-    "🎀 Sizu is online — bringing good vibes, smiles and a little magic. ✨",
-    "🌸 Welcome to Sizu's world — cute, smart and always ready to help. 💕",
-    "⚡ Sizu is active! Stay connected and enjoy the vibe. 🎀",
-    "💖 Just Sizu being Sizu — spreading positive energy everywhere. ✨",
-    "🌙 A special moment with Sizu — hope this brings a smile to you. 🎀",
-    "🤖 Meet Sizu — your friendly Messenger bot with a cute personality. ❤️",
-    "✨ Sizu has arrived! Keep smiling and enjoy every moment. 🎀"
+    "✨ Welcome to Sizu's world — where every moment comes with a little magic. 🎀",
+    "🎀 Sizu is here! Your cute little Messenger companion is always ready. ✨",
+    "💫 A little Sizu moment to brighten your day. Keep smiling! ❤️",
+    "🌸 Meet Sizu — cute, friendly and always active. 🤖🎀",
+    "⚡ Sizu is online! Let's make every moment a little more fun. ✨",
+    "💖 Sending some Sizu vibes your way. Stay happy and keep smiling! 🎀",
+    "🌙 Just a small moment with Sizu — enjoy the vibe. ✨",
+    "🤖 Your friendly Sizu is here with another little surprise. 🎀❤️",
+    "✨ Sizu has arrived! Sit back, relax and enjoy the moment. 💕"
 ];
 
 module.exports = {
     config: {
         name: "sizu",
-        aliases: ["sizuinfo", "sizuinfo", "sizu"],
+        aliases: ["sizuinfo", "sz"],
         version: "3.0",
         author: "Ahmed Sumon",
         countDown: 5,
         role: 0,
-        description: {
-            en: "Show Sizu bot information with a random video"
+        shortDescription: {
+            en: "Sizu bot information with video"
+        },
+        longDescription: {
+            en: "Shows Sizu information with a random video and caption"
         },
         category: "info",
         guide: {
-            en: "Just say Sizu"
+            en: "{pn}"
         }
     },
 
@@ -58,32 +61,21 @@ module.exports = {
 ┃
 ╰━━━━━━━━━━━━━━━━━━╯`,
 
-            error: "❌ Sorry! Sizu video could not be sent."
+            error: "❌ Sizu video could not be sent."
         }
     },
 
     onStart: async function ({ api, event, message, getLang }) {
-        // This command is intentionally prefix-free.
-        // The actual message listener is handled below.
-        return;
-    },
 
-    onChat: async function ({ api, event, message, getLang }) {
+        let filePath = null;
 
         try {
-
-            const body = String(event.body || "").trim();
-
-            // Prefix ছাড়া শুধু "sizu" ডাকলে কাজ করবে
-            if (!/^sizu$/i.test(body)) {
-                return;
-            }
 
             // Random video
             const videoURL =
                 VIDEOS[Math.floor(Math.random() * VIDEOS.length)];
 
-            // Random caption
+            // Random English caption
             const caption =
                 CAPTIONS[Math.floor(Math.random() * CAPTIONS.length)];
 
@@ -91,15 +83,15 @@ module.exports = {
 
             await fs.ensureDir(cacheDir);
 
-            const filePath = path.join(
+            filePath = path.join(
                 cacheDir,
                 `sizu_${Date.now()}.mp4`
             );
 
             // Download video
             const response = await axios({
-                url: videoURL,
                 method: "GET",
+                url: videoURL,
                 responseType: "stream",
                 timeout: 60000
             });
@@ -113,20 +105,11 @@ module.exports = {
                 writer.on("error", reject);
             });
 
-            // Send information + random English caption + video
+            // Send video
             await message.reply({
                 body: `${caption}\n\n${getLang("info")}`,
                 attachment: fs.createReadStream(filePath)
             });
-
-            // Delete cached video after sending
-            setTimeout(async () => {
-                try {
-                    if (await fs.pathExists(filePath)) {
-                        await fs.remove(filePath);
-                    }
-                } catch (e) {}
-            }, 10000);
 
         } catch (error) {
 
@@ -134,8 +117,19 @@ module.exports = {
 
             try {
                 await message.reply(getLang("error"));
-            } catch (e) {
-                console.error("SIZU REPLY ERROR:", e);
+            } catch (e) {}
+
+        } finally {
+
+            // Delete downloaded video
+            if (filePath) {
+                setTimeout(async () => {
+                    try {
+                        if (await fs.pathExists(filePath)) {
+                            await fs.remove(filePath);
+                        }
+                    } catch (e) {}
+                }, 10000);
             }
         }
     }
