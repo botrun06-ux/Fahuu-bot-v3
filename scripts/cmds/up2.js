@@ -1,91 +1,298 @@
-const os = require('os');
+const os = require("os");
+const axios = require("axios");
+const fs = require("fs-extra");
+const path = require("path");
 const { bold } = require("fontstyles");
 
 module.exports = {
   config: {
-    name: 'uptime2',
-    aliases: ['upt2', 'up2'],
-    version: '2.6',
-    author: 'Inno Alt', /*create by siyuu full fixed and modified by Inno Alt*/
+    name: "uptime2",
+    aliases: ["upt2", "up2"],
+    version: "3.0",
+    author: "Sumon",
     countDown: 15,
     role: 0,
-    shortDescription: 'Display bot uptime',
-    longDescription: {
-      id: 'Display bot uptime and system stats with media ban check',
-      en: 'Display bot uptime and system stats with media ban check'
-    },
-    category: 'system',
+    shortDescription: "Display bot uptime with random video",
+    longDescription: "Display bot uptime, system stats and send a random video",
+    category: "system",
     guide: {
-      id: '{pn}: Display bot uptime and system stats',
-      en: '{pn}: Display bot uptime and system stats'
+      en: "{pn}uptime2"
     }
   },
+
   onStart: async function ({ message, event, usersData, threadsData, api }) {
 
-    if (this.config.author !== 'Inno Alt') {
-      return message.reply("⚠ Unauthorized author change detected. Command execution stopped.");
+    // ==========================================
+    // 🎬 ADD YOUR VIDEO LINKS HERE
+    // ==========================================
+
+    const videoLinks = [
+      "https://files.catbox.moe/n156pc.mp4",
+      "https://files.catbox.moe/15fg06.mp4",
+      "https://files.catbox.moe/bei56p.mp4",
+      "https://files.catbox.moe/w93ovb.mp4",
+      "https://files.catbox.moe/0q1dn1.mp4"
+    ];
+
+    // ==========================================
+    // 🎲 RANDOM VIDEO SELECTOR
+    // ==========================================
+
+    const validVideos = videoLinks.filter(
+      link =>
+        link &&
+        link.startsWith("http") &&
+        !link.includes("PASTE_VIDEO_LINK")
+    );
+
+    let randomVideo = null;
+
+    if (validVideos.length > 0) {
+      randomVideo =
+        validVideos[Math.floor(Math.random() * validVideos.length)];
     }
 
     const startTime = Date.now();
-    
+
     try {
+
+      // ==========================================
+      // 📊 SYSTEM DATA
+      // ==========================================
+
       const users = await usersData.getAll();
       const groups = await threadsData.getAll();
+
       const uptime = process.uptime();
 
-      const bangladeshTime = new Date().toLocaleString('en-US', { 
-        timeZone: 'Asia/Dhaka', weekday: 'long', year: 'numeric', month: 'long', 
-        day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true 
-      });
-
-      const days = Math.floor(uptime / (3600 * 24));
-      const hours = Math.floor((uptime % (3600 * 24)) / 3600);
+      const days = Math.floor(uptime / 86400);
+      const hours = Math.floor((uptime % 86400) / 3600);
       const minutes = Math.floor((uptime % 3600) / 60);
       const seconds = Math.floor(uptime % 60);
+
       const totalMemory = os.totalmem();
       const freeMemory = os.freemem();
       const usedMemory = totalMemory - freeMemory;
-      const memPercentage = (usedMemory / totalMemory * 100).toFixed(1);
+
+      const memPercentage =
+        ((usedMemory / totalMemory) * 100).toFixed(1);
+
       const barLength = 10;
-      const filledBar = Math.round((memPercentage / 100) * barLength);
-      const ramBar = "█".repeat(filledBar) + "▒".repeat(barLength - filledBar);
-      const usedMemoryGB = (usedMemory / 1024 / 1024 / 1024).toFixed(2);
-      const totalMemoryGB = (totalMemory / 1024 / 1024 / 1024).toFixed(2);
-      const cpuUsage = os.loadavg();
-      const cpuModel = os.cpus()[0].model.split('@')[0].trim();
+
+      const filledBar = Math.min(
+        barLength,
+        Math.round((memPercentage / 100) * barLength)
+      );
+
+      const ramBar =
+        "█".repeat(filledBar) +
+        "▒".repeat(barLength - filledBar);
+
+      const usedMemoryGB =
+        (usedMemory / 1024 / 1024 / 1024).toFixed(2);
+
+      const totalMemoryGB =
+        (totalMemory / 1024 / 1024 / 1024).toFixed(2);
+
+      const cpuModel = os.cpus()[0]?.model || "Unknown CPU";
+
       const nodeVersion = process.version;
-      const botPing = Date.now() - startTime;   
-      const mediaBan = await threadsData.get(event.threadID, 'mediaBan') || false;
-      const mediaStatus = mediaBan ? '🚫 Restricted' : '✅ Active';
-      const editSegments = [
-        `╭─❒ ${bold("SYSTEM UPTIME")}\n│ 🕒 ${days}d ${hours}h ${minutes}m ${seconds}s\n╰───────────────❒`,
-        `╭─❒ ${bold("RESOURCE USAGE")}\n│ 📟 RAM: [${ramBar}] ${memPercentage}%\n│ 📥 ${usedMemoryGB}GB / ${totalMemoryGB}GB\n│ 🛡️ CPU: ${cpuModel}\n│ ⚡ Load: ${cpuUsage[0].toFixed(2)}%\n╰───────────────❒`,
-        `╭─❒ ${bold("BOT STATUS")}\n│ 🚀 Ping: ${botPing}ms\n│ 📦 Node: ${nodeVersion}\n│ 👥 Users: ${users.length}\n│ 🏘️ Groups: ${groups.length}\n╰───────────────❒`,
-        `╭─❒ ${bold("SECURITY & TIME")}\n│ 🖼️ Media: ${mediaStatus}\n│ 📅 ${bangladeshTime}\n╰───────────────❒`,
-        `✨ ${bold("Status:")} All systems are operational.\nCreated by: ${this.config.author}`
-      ];
+
+      const botPing = Date.now() - startTime;
+
+      const bangladeshTime = new Date().toLocaleString("en-US", {
+        timeZone: "Asia/Dhaka",
+        weekday: "long",
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: true
+      });
+
+      // ==========================================
+      // 🖼️ MEDIA BAN CHECK
+      // ==========================================
+
+      let mediaBan = false;
+
+      try {
+        mediaBan =
+          (await threadsData.get(event.threadID, "mediaBan")) || false;
+      } catch (e) {
+        mediaBan = false;
+      }
+
+      const mediaStatus = mediaBan
+        ? "🚫 Restricted"
+        : "✅ Active";
+
+      // ==========================================
+      // 📋 DASHBOARD
+      // ==========================================
+
+      const dashboard = `
+╭─❒ ${bold("SHIZU BOT UPTIME")}
+│ 🕒 ${days}d ${hours}h ${minutes}m ${seconds}s
+╰───────────────❒
+
+╭─❒ ${bold("RESOURCE USAGE")}
+│ 📟 RAM: [${ramBar}] ${memPercentage}%
+│ 📥 ${usedMemoryGB}GB / ${totalMemoryGB}GB
+│ 🛡️ CPU: ${cpuModel}
+│ ⚡ Load: ${os.loadavg()[0].toFixed(2)}
+╰───────────────❒
+
+╭─❒ ${bold("BOT STATUS")}
+│ 🚀 Ping: ${botPing}ms
+│ 📦 Node: ${nodeVersion}
+│ 👥 Users: ${users.length}
+│ 🏘️ Groups: ${groups.length}
+╰───────────────❒
+
+╭─❒ ${bold("SECURITY & TIME")}
+│ 🖼️ Media: ${mediaStatus}
+│ 📅 ${bangladeshTime}
+╰───────────────❒
+
+✨ ${bold("Status:")} All systems are operational.
+🎬 Random Video: ${randomVideo ? "Selected" : "Not Available"}
+
+Created by: ${this.config.author}
+`;
+
+      // ==========================================
+      // 🔄 LOADING
+      // ==========================================
 
       const loadingFrames = [
-        '『 ▒▒▒▒▒▒▒▒▒▒ 』 0%',
-        '『 ██▒▒▒▒▒▒▒▒ 』 25%',
-        '『 █████▒▒▒▒▒ 』 50%',
-        '『 ███████▒▒▒ 』 75%',
-        '『 ██████████ 』 100%'
+        "『 ▒▒▒▒▒▒▒▒▒▒ 』 0%",
+        "『 ██▒▒▒▒▒▒▒▒ 』 25%",
+        "『 █████▒▒▒▒▒ 』 50%",
+        "『 ███████▒▒▒ 』 75%",
+        "『 ██████████ 』 100%"
       ];
 
-      let sentMessage = await message.reply("🔄 Fetching System Data...");
+      let sentMessage = await message.reply(
+        `⚙️ ${bold("SHIZU BOT SYSTEM")}\n\n${loadingFrames[0]}`
+      );
 
-      const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+      const sleep = ms =>
+        new Promise(resolve => setTimeout(resolve, ms));
 
-      for (let i = 0; i < editSegments.length; i++) {
-        await sleep(700);
-        const currentContent = `⚙️ ${bold("SYSTEM DASHBOARD")}\n${loadingFrames[i]}\n\n${editSegments.slice(0, i + 1).join('\n')}`;
-        await api.editMessage(currentContent, sentMessage.messageID);
+      // ==========================================
+      // 🔄 LOADING ANIMATION
+      // ==========================================
+
+      for (let i = 1; i < loadingFrames.length; i++) {
+
+        await sleep(500);
+
+        await api.editMessage(
+          `⚙️ ${bold("SHIZU BOT SYSTEM")}\n\n${loadingFrames[i]}\n\n` +
+          (i === loadingFrames.length - 1
+            ? dashboard
+            : "🔄 Fetching system information..."),
+          sentMessage.messageID
+        );
+      }
+
+      // ==========================================
+      // 🎬 SEND RANDOM VIDEO
+      // ==========================================
+
+      if (randomVideo) {
+
+        try {
+
+          const tempDir = path.join(
+            __dirname,
+            "cache"
+          );
+
+          await fs.ensureDir(tempDir);
+
+          const videoPath = path.join(
+            tempDir,
+            `uptime_${Date.now()}.mp4`
+          );
+
+          const response = await axios({
+            method: "GET",
+            url: randomVideo,
+            responseType: "stream",
+            timeout: 30000
+          });
+
+          const writer =
+            fs.createWriteStream(videoPath);
+
+          response.data.pipe(writer);
+
+          await new Promise((resolve, reject) => {
+
+            writer.on("finish", resolve);
+            writer.on("error", reject);
+
+          });
+
+          await message.reply({
+            body: dashboard,
+            attachment: fs.createReadStream(videoPath)
+          });
+
+          // Delete temporary video
+          setTimeout(async () => {
+
+            try {
+              await fs.remove(videoPath);
+            } catch (e) {}
+
+          }, 10000);
+
+          // Remove loading message
+          try {
+            await api.unsendMessage(
+              sentMessage.messageID
+            );
+          } catch (e) {}
+
+        } catch (videoError) {
+
+          console.error(
+            "Uptime2 video error:",
+            videoError
+          );
+
+          // Video failed → send dashboard only
+          await api.editMessage(
+            dashboard +
+            "\n\n⚠️ Video could not be loaded.",
+            sentMessage.messageID
+          );
+        }
+
+      } else {
+
+        await api.editMessage(
+          dashboard +
+          "\n\n⚠️ No video link has been added yet.",
+          sentMessage.messageID
+        );
       }
 
     } catch (err) {
-      console.error(err);
-      return message.reply("❌ Error: System data fetch failed.");
+
+      console.error(
+        "Uptime2 Error:",
+        err
+      );
+
+      return message.reply(
+        "❌ Error: System data fetch failed."
+      );
     }
   }
 };
