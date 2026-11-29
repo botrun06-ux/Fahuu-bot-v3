@@ -3,96 +3,137 @@ const fs = require("fs-extra");
 const path = require("path");
 
 const VIDEO_URLS = [
-  "https://files.catbox.moe/eqxd0q.mp4",
-  "https://files.catbox.moe/0iib9o.mp4",
-  "https://files.catbox.moe/a67poh.mp4",
-  "https://files.catbox.moe/htt8wj.mp4",
-  "https://files.catbox.moe/up16lu.mp4",
-  "https://files.catbox.moe/0q1dn1.mp4",
-  "https://files.catbox.moe/bei56p.mp4",
-  "https://files.catbox.moe/w93ovb.mp4",
-  "https://files.catbox.moe/n156pc.mp4"
+    "https://files.catbox.moe/eqxd0q.mp4",
+    "https://files.catbox.moe/0iib9o.mp4",
+    "https://files.catbox.moe/a67poh.mp4",
+    "https://files.catbox.moe/htt8wj.mp4",
+    "https://files.catbox.moe/up16lu.mp4",
+    "https://files.catbox.moe/0q1dn1.mp4",
+    "https://files.catbox.moe/bei56p.mp4",
+    "https://files.catbox.moe/w93ovb.mp4",
+    "https://files.catbox.moe/n156pc.mp4"
 ];
 
 module.exports = {
-  config: {
-    name: "botinfo",
-    aliases: ["info", "ruru", "about"],
-    version: "1.0.0",
-    author: "Sumon",
-    shortDescription: "Ri Ruru Bot Information",
-    longDescription: "Shows Ri Ruru bot information when mentioned",
-    category: "info",
-    guide: {
-      en: "{pn}"
-    }
-  },
+    config: {
+        name: "ruru",
+        aliases: ["ri", "ruruinfo", "botinfo"],
+        version: "1.0",
+        author: "Sumon",
+        countDown: 5,
+        role: 0,
+        description: {
+            en: "Show Ri Ruru bot information when mentioned"
+        },
+        category: "info",
+        guide: {
+            en: "Mention Ri Ruru to get bot information"
+        }
+    },
 
-  onStart: async function ({ api, event }) {
-    const botID = api.getCurrentUserID();
-
-    // শুধু Ri Ruru-কে mention করলে কাজ করবে
-    if (!event.mentions || !event.mentions[botID]) {
-      return;
-    }
-
-    const info = `
-╭━━━〔 🤖 RI RURU 〕━━━╮
+    langs: {
+        en: {
+            info: `╭━━━〔 🤖 RI RURU 〕━━━╮
 ┃
-┃ ✦ Name : Ri Ruru
-┃ ✦ Age : hidden
+┃ ✦ Name : Sizu 🎀❤️‍🩹
+┃ ✦ Prefix : -
 ┃ ✦ Status : Active ⚡
-┃ ✦ Type : Messenger Bot
+┃ ✦ Type : Messenger Bot 🤖
 ┃ ✦ Developer : Ahmed Sumon
-┃ amk Bot,Baby,Jan,bby bole dak deo 😗🔪
-╰━━━━━━━━━━━━━━━━━━╯
-`;
+┃ ✦ bot bby jan bole dak deo 😗🔪
+╰━━━━━━━━━━━━━━━━━━╯`
+        }
+    },
 
-    const cacheDir = path.join(__dirname, "cache");
+    onStart: async function ({ api, event, message, getLang }) {
 
-    try {
-      await fs.ensureDir(cacheDir);
+        try {
 
-      // প্রতিবার random video
-      const videoURL =
-        VIDEO_URLS[Math.floor(Math.random() * VIDEO_URLS.length)];
+            // Get bot's own ID
+            const botID = api.getCurrentUserID();
 
-      const videoPath = path.join(
-        cacheDir,
-        `ruru_${Date.now()}.mp4`
-      );
+            // Check if Ri Ruru bot is mentioned
+            if (
+                !event.mentions ||
+                !Object.prototype.hasOwnProperty.call(
+                    event.mentions,
+                    botID
+                )
+            ) {
+                return;
+            }
 
-      const response = await axios({
-        method: "GET",
-        url: videoURL,
-        responseType: "arraybuffer",
-        timeout: 30000
-      });
+            // Random video
+            const videoURL =
+                VIDEO_URLS[
+                    Math.floor(Math.random() * VIDEO_URLS.length)
+                ];
 
-      await fs.writeFile(videoPath, response.data);
+            const cacheDir = path.join(__dirname, "cache");
 
-      await api.sendMessage(
-        {
-          body: info,
-          attachment: fs.createReadStream(videoPath)
-        },
-        event.threadID,
-        async () => {
-          try {
-            await fs.remove(videoPath);
-          } catch (e) {}
-        },
-        event.messageID
-      );
+            if (!fs.existsSync(cacheDir)) {
+                fs.mkdirSync(cacheDir, { recursive: true });
+            }
 
-    } catch (error) {
-      console.error("RI RURU VIDEO ERROR:", error);
+            const filePath = path.join(
+                cacheDir,
+                `ruru_${Date.now()}.mp4`
+            );
 
-      await api.sendMessage(
-        info,
-        event.threadID,
-        event.messageID
-      );
+            // Download video
+            const response = await axios({
+                url: videoURL,
+                method: "GET",
+                responseType: "stream",
+                timeout: 60000
+            });
+
+            const writer = fs.createWriteStream(filePath);
+
+            response.data.pipe(writer);
+
+            writer.on("finish", async () => {
+
+                try {
+
+                    await message.reply({
+                        body: getLang("info"),
+                        attachment: fs.createReadStream(filePath)
+                    });
+
+                } catch (err) {
+
+                    console.error("RI RURU SEND ERROR:", err);
+
+                } finally {
+
+                    // Delete temporary video
+                    setTimeout(() => {
+                        try {
+                            if (fs.existsSync(filePath)) {
+                                fs.unlinkSync(filePath);
+                            }
+                        } catch (e) {}
+                    }, 5000);
+                }
+
+            });
+
+            writer.on("error", (err) => {
+                console.error("RI RURU DOWNLOAD ERROR:", err);
+
+                if (fs.existsSync(filePath)) {
+                    fs.unlinkSync(filePath);
+                }
+            });
+
+        } catch (err) {
+
+            console.error("RI RURU ERROR:", err);
+
+            return message.reply(
+                "❌ Ri Ruru video পাঠাতে সমস্যা হয়েছে।"
+            );
+        }
     }
-  }
 };
