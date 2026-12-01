@@ -1,13 +1,28 @@
-const axios = require("axios");
 const fs = require("fs-extra");
 const path = require("path");
+const axios = require("axios");
 
+const DATA_DIR = path.join(__dirname, "data");
+const STATUS_FILE = path.join(DATA_DIR, "botStatus.json");
 const CACHE_DIR = path.join(__dirname, "cache");
+
+fs.ensureDirSync(DATA_DIR);
 fs.ensureDirSync(CACHE_DIR);
 
 const ON_VIDEO = "https://i.imgur.com/sJkx1b6.mp4";
 
-async function downloadVideo(url, filePath) {
+function getStatus() {
+	if (!fs.existsSync(STATUS_FILE)) {
+		fs.writeJsonSync(STATUS_FILE, {});
+	}
+	return fs.readJsonSync(STATUS_FILE);
+}
+
+function saveStatus(data) {
+	fs.writeJsonSync(STATUS_FILE, data, { spaces: 2 });
+}
+
+async function downloadVideo(url, file) {
 	const response = await axios.get(url, {
 		responseType: "arraybuffer",
 		timeout: 60000,
@@ -16,8 +31,7 @@ async function downloadVideo(url, filePath) {
 		}
 	});
 
-	await fs.writeFile(filePath, response.data);
-	return filePath;
+	await fs.writeFile(file, response.data);
 }
 
 module.exports = {
@@ -30,49 +44,44 @@ module.exports = {
 		description: {
 			en: "Turn bot ON in this group"
 		},
-		category: "box chat",
+		category: "system",
 		guide: {
-			en: "{pn}: Turn bot ON in this group"
+			en: "{pn}"
 		}
 	},
 
-	onStart: async function ({ message, event, threadsData }) {
+	onStart: async function ({ message, event }) {
 
 		const admins = global.GoatBot.config.adminBot || [];
 
 		if (!admins.includes(event.senderID)) {
 			return message.reply(
-				"╭━━━━━━━━━━━━━━━━━━╮\n" +
-				"     ❌ 𝐀𝐂𝐂𝐄𝐒𝐒 𝐃𝐄𝐍𝐈𝐄𝐃\n" +
-				"╰━━━━━━━━━━━━━━━━━━╯\n\n" +
-				"শুধুমাত্র Bot Admin এই কমান্ড ব্যবহার করতে পারবে।"
+				"❌ | এই কমান্ড শুধুমাত্র Bot Admin ব্যবহার করতে পারবে।"
 			);
 		}
 
+		const status = getStatus();
+
+		// শুধু এই GC-এর OFF status মুছে যাবে
+		delete status[event.threadID];
+
+		saveStatus(status);
+
+		const msg =
+			"╭━━━━━━━━━━━━━━━━━━╮\n" +
+			"     🟢 𝐁𝐎𝐓 𝐎𝐍\n" +
+			"╰━━━━━━━━━━━━━━━━━━╯\n\n" +
+			"✅ এই গ্রুপে Bot আবার চালু হয়েছে।\n\n" +
+			"⚡ এখন থেকে Bot-এর সব Command কাজ করবে।\n" +
+			"🌐 অন্য গ্রুপগুলোর উপর কোনো প্রভাব পড়েনি।";
+
 		try {
-			const threadData = await threadsData.get(event.threadID);
-			const data = threadData?.data || {};
-
-			data.botDisabled = false;
-
-			await threadsData.set(event.threadID, {
-				data: data
-			});
-
 			const videoPath = path.join(
 				CACHE_DIR,
-				`on_${event.threadID}.mp4`
+				`on-${event.threadID}.mp4`
 			);
 
 			await downloadVideo(ON_VIDEO, videoPath);
-
-			const msg =
-				"╭━━━━━━━━━━━━━━━━━━╮\n" +
-				"     🟢 𝐁𝐎𝐓 𝐎𝐍\n" +
-				"╰━━━━━━━━━━━━━━━━━━╯\n\n" +
-				"✅ এই গ্রুপে Bot আবার চালু হয়েছে।\n\n" +
-				"⚡ এখন থেকে Bot-এর সব Command কাজ করবে।\n" +
-				"🌐 অন্য গ্রুপগুলোর উপর কোনো প্রভাব পড়েনি।";
 
 			return message.reply({
 				body: msg,
@@ -80,13 +89,8 @@ module.exports = {
 			});
 
 		} catch (error) {
-
-			console.error("ON VIDEO ERROR:", error);
-
-			return message.reply(
-				"🟢 Bot ON করা হয়েছে।\n\n" +
-				"⚠️ কিন্তু ON video পাঠানো যায়নি।"
-			);
+			console.log("ON VIDEO ERROR:", error.message);
+			return message.reply(msg);
 		}
 	}
 };
