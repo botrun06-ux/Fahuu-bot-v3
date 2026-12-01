@@ -1,69 +1,402 @@
-const axios = require('axios');
+const axios = require("axios");
 
-const APIS = "https://raw.githubusercontent.com/aryannix/stuffs/master/raw/apis.json";
-const SECONDARY_API = "https://noobs-api.top/dipto";
+const APIS =
+    "https://raw.githubusercontent.com/aryannix/stuffs/master/raw/apis.json";
+
+const SECONDARY_API =
+    "https://noobs-api.top/dipto";
+
 let PRIMARY_API = null;
+
+
+// ======================================================
+// API BASE URL
+// ======================================================
 
 async function baseApiUrl() {
     if (PRIMARY_API) return PRIMARY_API;
-    const { data } = await axios.get(APIS, { timeout: 15000 });
-    if (!data || typeof data.api !== "string" || !data.api.trim()) {
-        throw new Error("Invalid JSON format or missing 'api' field in GitHub.");
+
+    try {
+        const res = await axios.get(APIS, {
+            timeout: 15000
+        });
+
+        PRIMARY_API = String(
+            res.data?.api ||
+            res.data?.baseApiUrl ||
+            res.data?.baseURL ||
+            ""
+        ).replace(/\/+$/, "");
+
+        return PRIMARY_API;
+    } catch (e) {
+        return null;
     }
-    PRIMARY_API = data.api.trim().replace(/\/+$/, "");
-    return PRIMARY_API;
 }
 
-function looksLikeErrorPayload(raw) {
-    if (!raw || typeof raw !== "object") return true;
-    if (raw.error) return true;
-    const text = `${raw.reply ?? ""} ${raw.message ?? ""}`;
-    return /cannot read propert|undefined|is not a function|internal server error|^error:/i.test(text);
+
+// ======================================================
+// ERROR CHECK
+// ======================================================
+
+function looksLikeErrorPayload(data) {
+    if (!data) return true;
+
+    const text = JSON.stringify(data).toLowerCase();
+
+    return (
+        text.includes("internal server error") ||
+        text.includes("undefined") ||
+        text.includes("cannot read") ||
+        text.includes("error 500") ||
+        text.includes("something went wrong")
+    );
 }
 
-function normalize(raw, source) {
+
+// ======================================================
+// NORMALIZE API RESPONSE
+// ======================================================
+
+function normalize(data, source) {
+    if (!data) return null;
+
+    let reply =
+        data.reply ??
+        data.message ??
+        data.response ??
+        data.answer ??
+        data.data?.reply ??
+        data.data?.message ??
+        data.result ??
+        data.text;
+
+    if (typeof reply === "object") {
+        reply =
+            reply.reply ??
+            reply.message ??
+            reply.response ??
+            reply.text;
+    }
+
+    if (!reply) return null;
+
     return {
-        ...raw,
-        reply: raw.reply ?? "🤔 I couldn't come up with a reply.",
-        message: raw.message ?? "✅ Done (the API didn't send a confirmation message).",
+        reply: String(reply),
         _source: source
     };
 }
 
-async function callApi(endpoint, params = {}, useFallback = true, trustPrimary = false) {
-    let firstError;
-    try {
-        const base = await baseApiUrl();
-        const { data } = await axios.get(`${base}${endpoint}`, { params, timeout: 20000 });
-        if (trustPrimary && data && typeof data === "object") return normalize(data, "apisx");
-        if (!looksLikeErrorPayload(data)) return normalize(data, "apisx");
-        firstError = new Error(`baby-apisx returned a bad payload: ${JSON.stringify(data)}`);
-    } catch (e) {
-        firstError = e;
-        PRIMARY_API = null;
+
+// ======================================================
+// CALL API
+// ======================================================
+
+async function callApi(endpoint, params = {}, useFallback = true) {
+
+    let primary = await baseApiUrl();
+
+    // Primary API
+    if (primary) {
+        try {
+            const res = await axios.get(
+                `${primary}/${endpoint.replace(/^\/+/, "")}`,
+                {
+                    params,
+                    timeout: 30000
+                }
+            );
+
+            if (!looksLikeErrorPayload(res.data)) {
+
+                const result =
+                    normalize(res.data, "primary");
+
+                if (result) return result;
+            }
+
+        } catch (e) {
+            // fallback
+        }
     }
 
-    if (!useFallback) throw firstError;
 
-    try {
-        const { data } = await axios.get(`${SECONDARY_API}${endpoint}`, { params, timeout: 20000 });
-        if (!looksLikeErrorPayload(data)) return normalize(data, "dipto");
-        throw new Error(`Dipto API returned a bad payload: ${JSON.stringify(data)}`);
-    } catch (e) {
-        console.log("baby: baby-apisx failed ->", firstError?.message);
-        console.log("baby: dipto failed ->", e.message);
-        throw new Error("Both baby APIs are currently unavailable. Please try again later.");
+    // Secondary API
+    if (useFallback) {
+        try {
+            const res = await axios.get(
+                SECONDARY_API,
+                {
+                    params,
+                    timeout: 30000
+                }
+            );
+
+            if (!looksLikeErrorPayload(res.data)) {
+
+                const result =
+                    normalize(res.data, "fallback");
+
+                if (result) return result;
+            }
+
+        } catch (e) {
+            // ignore
+        }
     }
+
+    return null;
 }
 
-const utils = {
-    realMention: (name, uid, message) => {
-        const finalMessage = `『 ${name} 』\n\n${message}`;
-        return { body: finalMessage, mentions: [{ tag: name, id: uid }] };
-    }
-};
 
-const triggers = ["baby", "bby", "bot", "jan", "babu", "janu", "suna", "sara", "mikasa", "hinata", "xadika", "alya"];
+// ======================================================
+// BOLD TEXT
+// ======================================================
+
+function boldText(text) {
+
+    if (!text) return "";
+
+    text = String(text)
+        .replace(/\*\*/g, "")
+        .trim();
+
+    return `**${text}**`;
+}
+
+
+// ======================================================
+// REAL MENTION
+// ======================================================
+
+function realMention(name, uid, message) {
+
+    return {
+        body: message,
+
+        mentions: [
+            {
+                tag: name,
+                id: uid
+            }
+        ]
+    };
+}
+
+
+// ======================================================
+// SEND REPLY
+// ======================================================
+
+async function sendReply(api, event, message) {
+
+    const sent = await api.sendMessage(
+        message,
+        event.threadID,
+        event.messageID
+    );
+
+    if (sent?.messageID) {
+
+        global.GoatBot.onReply.set(
+            sent.messageID,
+            {
+                commandName: "baby",
+                messageID: sent.messageID,
+                author: event.senderID,
+                threadID: event.threadID
+            }
+        );
+    }
+
+    return sent;
+}
+
+
+// ======================================================
+// SUMON OWNER / BOSS
+// ======================================================
+
+function isSumonQuestion(text) {
+
+    if (!text) return false;
+
+    const q = text
+        .toLowerCase()
+        .trim()
+        .replace(/[!?.,،؟]+/g, " ");
+
+    const patterns = [
+
+        /তোর\s+(boss|বস)\s+কে/,
+        /তোমার\s+(boss|বস)\s+কে/,
+        /আপনার\s+(boss|বস)\s+কে/,
+
+        /তোর\s+(owner|মালিক)\s+কে/,
+        /তোমার\s+(owner|মালিক)\s+কে/,
+        /আপনার\s+(owner|মালিক)\s+কে/,
+
+        /কে\s+তোর\s+(boss|বস|owner|মালিক)/,
+        /কে\s+তোমার\s+(boss|বস|owner|মালিক)/,
+
+        /তোর\s+মালিক\s+কে/,
+        /তোমার\s+মালিক\s+কে/,
+
+        /কে\s+তোকে\s+বানাইছে/,
+        /কে\s+তোরে\s+বানাইছে/,
+        /কে\s+তোকে\s+বানিয়েছে/,
+        /কে\s+তোমাকে\s+বানিয়েছে/,
+
+        /তোর\s+creator\s+কে/,
+        /তোমার\s+creator\s+কে/,
+
+        /who\s+is\s+your\s+boss/,
+        /who\s+is\s+your\s+owner/,
+        /who\s+is\s+your\s+creator/,
+        /who\s+made\s+you/,
+        /who\s+created\s+you/,
+        /your\s+boss\s+who/,
+        /your\s+owner\s+who/,
+        /who\s+owns\s+you/,
+        /who\s+is\s+your\s+master/
+    ];
+
+    return patterns.some(
+        pattern => pattern.test(q)
+    );
+}
+
+
+function sumonIdentityReply(text) {
+
+    const q = text.toLowerCase();
+
+    if (
+        q.includes("owner") ||
+        q.includes("মালিক")
+    ) {
+        return "👑 আমার Owner হলো SUMON।";
+    }
+
+    if (
+        q.includes("boss") ||
+        q.includes("বস")
+    ) {
+        return "😎 আমার Boss হলো SUMON।";
+    }
+
+    if (
+        q.includes("creator") ||
+        q.includes("বানাই") ||
+        q.includes("বানিয়েছে") ||
+        q.includes("made") ||
+        q.includes("created")
+    ) {
+        return "🔥 আমাকে বানিয়েছে আমার Boss & Owner SUMON।";
+    }
+
+    return "🔥 আমার Boss & Owner হলো SUMON।";
+}
+
+
+// ======================================================
+// BIG + FUNNY CALL REPLIES
+// ======================================================
+
+const callReplies = [
+
+    "😒 এই যে! এত জোরে ডাকাডাকি করো কেন? আমি তো পালাই নাই! 😂 বলো, কী দরকার তোমার? সুন্দর করে বললে কিন্তু মন দিয়ে শুনব।",
+
+    "😂 হ্যাঁ হ্যাঁ শুনতেছি! একবার ডাকলেই তো আসি, বারবার ডাকলে মনে হয় আমার attendance নিচ্ছো! 😑 এখন বলো, কী হইছে?",
+
+    "👀 কী ব্যাপার? আমাকে এমনভাবে ডাকতেছো কেন? কোনো গুরুত্বপূর্ণ কথা আছে নাকি শুধু বিরক্ত করার plan? 😂 বলো, আমি online আছি।",
+
+    "😌 জি বস, হাজির! এখন বলেন কী হইছে? নাকি শুধু আমার নাম ধরে ডাক দিয়ে নিজেই চুপ করে থাকবেন? 🤨😂",
+
+    "🤣 এই যে আমি চলে আসছি! এত ডাকাডাকি দেখে মনে হচ্ছে আমি মানুষ না, হারানো মোবাইল! 📱😂 বলো, কী খুঁজতেছো?",
+
+    "😑 আবার ডাক দিছো? ভাই/আপু আমি কিন্তু ২৪ ঘণ্টা duty তে আছি! 😎 এখন সুন্দর করে বলো, কী জানতে চাও?",
+
+    "👂 ডাকটা কানে গেছে! এখন চুপ করে থাকলে কিন্তু আমি নিজেই ধরে নেব তুমি আমাকে শুধু test করতেছো! 😂 বলো কী দরকার?",
+
+    "😂 আরে আরে, এত মিষ্টি করে ডাকলে তো আসতেই হয়! এখন বলো দেখি, আজকে আবার কী নতুন ঝামেলা নিয়ে আসছো? 👀",
+
+    "😎 Baby online, connection full! 📶 এখন বলো তোমার problem কী—আমি শুনতেছি, যদিও solution জানি কি না সেটা পরে দেখা যাবে! 😂",
+
+    "🙄 আমাকে ডাকছো, অথচ কথা বলতেছো না! এটা কেমন ব্যাপার? ডাকলে অন্তত একটা কথা তো বলতে হয়! 😂 এখন বলো।",
+
+    "🤣 হ্যাঁ বলো! আমি হাজির। তবে আগে বলে রাখি—অযথা ডাকলে কিন্তু আমিও তোমাকে পাল্টা ডাকতে শুরু করব! 😏",
+
+    "👀 এই যে এই যে! এতবার ডাকলে কেন? কোনো secret mission আছে নাকি? নাকি আমার সাথে একটু আড্ডা দিতে মন চাইছে? 😂",
+
+    "😌 তোমার ডাক শুনে চলে আসলাম। এখন বলো, কী খবর? পড়াশোনা, আড্ডা, গল্প—কোন topic নিয়ে আজকে বসবো? 😂",
+
+    "😂 আমি এখানে আছি ভাই! ডাক শুনে মনে হলো জরুরি কিছু হয়েছে। এখন যদি বলো 'কিছু না' তাহলে কিন্তু আমার CPU-ও রাগ করবে! 😑",
+
+    "🤨 কী হইছে বলো তো? এমনভাবে ডাকতেছো যেন আমি তোমার পাশের রুমে বসে আছি! যাই হোক, বলো—আমি শুনতেছি। 😎",
+
+    "🤣 আবার Baby ডাক! বুঝলাম, আজকে আমার শান্তি নাই। বলো কী দরকার, যতক্ষণ online আছি ততক্ষণ তোমার কথা শুনব! 😌",
+
+    "😎 হাজির আছি! এখন প্রশ্ন করো, গল্প করো, আড্ডা দাও—কিন্তু শুধু ডাক দিয়ে রেখে দিলে কিন্তু আমি নিজেই চলে যাব! 😂",
+
+    "😂 এই যে! ডাক শুনে দৌড় দিয়ে চলে আসলাম। এখন যদি কোনো কথা না বলো, তাহলে আমার এই দৌড়ের compensation কে দেবে? 😭",
+
+    "👀 বলো বলো, কী দরকার? তোমার ডাক ignore করার মতো নিষ্ঠুর আমি না! তবে বেশি ডাকলে কিন্তু premium charge বসিয়ে দেব! 😂",
+
+    "😏 হুমম, ডাক শুনেছি। এখন বলো—আমি কি তোমার প্রশ্নের উত্তর দেব, নাকি আগে একটু বকবক করে তারপর উত্তর দেব? 🤣",
+
+    "😂 নাম ধরে ডাকলেই হাজির! কিন্তু মনে রেখো, আমি কোনো magic genie না যে ডাকলেই তিনটা wish পূরণ করে দেব! 😎 বলো কী লাগবে?",
+
+    "😑 এই যে ডাক্তার সাহেব! এতবার ডাকছেন কেন? আমার কি emergency duty পড়েছে নাকি? 😂 বলো, কী সমস্যা?",
+
+    "🤣 আমি আছি, আমি আছি! এত চিন্তা করার দরকার নাই। এখন তোমার প্রশ্নটা বের করো, দেখি আমার ছোট্ট AI brain আজকে কী করতে পারে! 🧠😂",
+
+    "👀 ডাক শুনে মনে হলো VIP call এসেছে! তাই সব কাজ ফেলে হাজির। এখন বলো, VIP সাহেব/ম্যাডাম কী আদেশ করবেন? 😂",
+
+    "😎 হাজির! Attendance: Present ✅ Mood: Active 🔥 Brain: Loading... ⏳ এখন বলো, কী জানতে চাও?",
+
+    "😂 আমাকে ডাকছো আর চুপ করে আছো কেন? আমার সাথে কি silent meeting চলছে নাকি? 😑 কথা বলো, আমি শুনতেছি!",
+
+    "😌 হুম, ডাক শুনেছি। তোমার ডাকের response দিতে আমি হাজির। এখন বলো, আজকে আড্ডা হবে নাকি কোনো serious question আছে? 👀",
+
+    "🤣 এই যে আমি! এত সুন্দর করে ডাকলে না এসে কি থাকা যায়? এখন বলো, কী নিয়ে হাজির হইছো আজকে?",
+
+    "😏 Baby ডাক শুনলেই আমার system বলে—'Boss, somebody needs you!' 😂 এখন বলো, কী service লাগবে?",
+
+    "😂 হাজির আছি! শুধু একটা কথা—আমাকে ডাক দিয়ে আবার seen করে পালিয়ে যেও না! 😑 বলো কী দরকার?"
+];
+
+
+// ======================================================
+// TRIGGERS
+// ======================================================
+
+const triggers = [
+    "baby",
+    "bby",
+    "babu",
+    "janu",
+    "jan",
+    "suna",
+    "suno",
+    "sara",
+    "mikasa",
+    "hinata",
+    "alya",
+    "xadika",
+    "bot",
+
+    "সোনা",
+    "বেবি",
+    "বাবু",
+    "জানু",
+    "জান"
+];
+
+
+// ======================================================
+// ATTACHMENT ENDPOINTS
+// ======================================================
 
 const ATTACHMENT_ENDPOINTS = {
     sticker: "sticker",
@@ -73,221 +406,856 @@ const ATTACHMENT_ENDPOINTS = {
     audio: "voice"
 };
 
-const TEACH_TYPES = ["sticker", "picture", "video", "voice"];
 
-function withNotice(data, text) {
-    if (data && data.updateMsg) return `${text}\n\n${data.updateMsg}`;
-    return text;
-}
+async function sendAttachmentReply(api, event, attachmentType) {
 
-function sendReplyable(api, event, message) {
-    return api.sendMessage(message, event.threadID, (error, info) => {
-        if (info) {
-            global.GoatBot.onReply.set(info.messageID, {
-                commandName: module.exports.config.name,
-                type: "reply",
-                messageID: info.messageID,
-                author: event.senderID
-            });
-        }
-    }, event.messageID);
-}
+    const endpoint =
+        ATTACHMENT_ENDPOINTS[attachmentType];
 
-function getAttachmentEndpoint(attachments) {
-    if (!attachments || attachments.length === 0) return null;
-    return ATTACHMENT_ENDPOINTS[attachments[0]?.type] || null;
-}
-
-async function sendAttachmentReply(api, event, attachments) {
-    const endpoint = getAttachmentEndpoint(attachments);
     if (!endpoint) return false;
-    try {
-        const data = await callApi(`/baby/${endpoint}`, { senderID: event.senderID, font: 1 }, false);
-        await sendReplyable(api, event, withNotice(data, data.reply || "No response."));
-        return true;
-    } catch (e) {
-        console.log("baby: attachment reply failed ->", e.message);
-        return false;
-    }
+
+    const result = await callApi(
+        `baby/${endpoint}`,
+        {
+            senderID: event.senderID,
+            threadID: event.threadID,
+            font: "SUMON"
+        }
+    );
+
+    if (!result) return false;
+
+    await sendReply(
+        api,
+        event,
+        result.reply
+    );
+
+    return true;
 }
 
-function splitFirstDash(str) {
-    const idx = str.indexOf("-");
-    if (idx === -1) return [str.trim(), ""];
-    return [str.slice(0, idx).trim(), str.slice(idx + 1).trim()];
+
+// ======================================================
+// DICE
+// ======================================================
+
+function diceGame() {
+
+    const number =
+        Math.floor(Math.random() * 6) + 1;
+
+    const comments = {
+        1: "😹 আজকে কপাল একটু ঘুমাচ্ছে!",
+        2: "😂 দুই! শুরুটা খারাপ না, কিন্তু খুব ভালোও না!",
+        3: "😎 তিন! মাঝামাঝি অবস্থায় আছো!",
+        4: "🔥 চার! ভাগ্য তোমার দিকে তাকাচ্ছে!",
+        5: "👀 পাঁচ! আজকে luck বেশ ভালো!",
+        6: "🏆 ছয়! আজকে তো jackpot mood!"
+    };
+
+    return `🎲 Dice Result: ${number}\n${comments[number]}`;
 }
 
-async function getTeacherName(usersData, uid) {
-    try {
-        return (await usersData.getName(uid)) || "Unknown";
-    } catch (_) {
-        return "Unknown";
-    }
+
+// ======================================================
+// COIN
+// ======================================================
+
+function coinGame() {
+
+    const result =
+        Math.random() < 0.5
+            ? "HEAD 🪙"
+            : "TAIL 🪙";
+
+    return `🪙 Coin Result: ${result}\n😂 ভাগ্য কী বলল, সেটা এখন তোমার ব্যাপার!`;
 }
+
+
+// ======================================================
+// ROCK PAPER SCISSORS
+// ======================================================
+
+function rpsGame(choice) {
+
+    const botChoices = [
+        "rock",
+        "paper",
+        "scissors"
+    ];
+
+    const bot =
+        botChoices[
+            Math.floor(
+                Math.random() *
+                botChoices.length
+            )
+        ];
+
+    const user =
+        String(choice || "")
+            .toLowerCase();
+
+    if (!botChoices.includes(user)) {
+
+        return (
+            "❌ সঠিকভাবে দাও:\n\n" +
+            "rps rock\n" +
+            "rps paper\n" +
+            "rps scissors"
+        );
+    }
+
+
+    if (user === bot) {
+
+        return (
+            `🤝 Draw!\n\n` +
+            `তুমি: ${user}\n` +
+            `Baby: ${bot}\n\n` +
+            `😂 দুজনের মাথায় একই বুদ্ধি!`
+        );
+    }
+
+
+    if (
+        (user === "rock" && bot === "scissors") ||
+        (user === "paper" && bot === "rock") ||
+        (user === "scissors" && bot === "paper")
+    ) {
+
+        return (
+            `🏆 তুমি জিতেছো!\n\n` +
+            `তুমি: ${user}\n` +
+            `Baby: ${bot}\n\n` +
+            `🔥 আজকে তোমার luck ভালো!`
+        );
+    }
+
+
+    return (
+        `😂 Baby জিতে গেছে!\n\n` +
+        `তুমি: ${user}\n` +
+        `Baby: ${bot}\n\n` +
+        `😎 আজকে আমার CPU একটু বেশি চালাক ছিল!`
+    );
+}
+
+
+// ======================================================
+// GET INPUT
+// ======================================================
+
+function getInput(event) {
+
+    return (
+        event.body ||
+        event.message?.body ||
+        ""
+    ).trim();
+}
+
+
+// ======================================================
+// GET TRIGGER
+// ======================================================
+
+function getTrigger(message) {
+
+    if (!message) return null;
+
+    const lower =
+        message.toLowerCase();
+
+    for (const trigger of triggers) {
+
+        if (
+            lower === trigger ||
+            lower.startsWith(trigger + " ") ||
+            lower.startsWith(trigger + ",") ||
+            lower.startsWith(trigger + "?") ||
+            lower.startsWith(trigger + "!") ||
+            lower.startsWith(trigger + ".")
+        ) {
+            return trigger;
+        }
+    }
+
+    return null;
+}
+
+
+// ======================================================
+// REMOVE TRIGGER
+// ======================================================
+
+function removeTrigger(message, trigger) {
+
+    if (!trigger) return message;
+
+    const regex =
+        new RegExp(
+            "^" +
+            trigger.replace(
+                /[.*+?^${}()|[\]\\]/g,
+                "\\$&"
+            ) +
+            "[\\s,!?\\.]*",
+            "i"
+        );
+
+    return message
+        .replace(regex, "")
+        .trim();
+}
+
+
+// ======================================================
+// SMART REPLY
+// ======================================================
+
+async function smartReply(
+    api,
+    event,
+    input
+) {
+
+    // SUMON identity
+    if (isSumonQuestion(input)) {
+
+        return sendReply(
+            api,
+            event,
+            boldText(
+                sumonIdentityReply(input)
+            )
+        );
+    }
+
+
+    const result =
+        await callApi(
+            "baby",
+            {
+                ask: input,
+                question: input,
+                message: input,
+                senderID: event.senderID,
+                threadID: event.threadID,
+                font: "SUMON"
+            }
+        );
+
+
+    if (result?.reply) {
+
+        return sendReply(
+            api,
+            event,
+            boldText(result.reply)
+        );
+    }
+
+
+    return sendReply(
+        api,
+        event,
+        boldText(
+            "😿 এখন আমার AI API থেকে উত্তর পাওয়া যাচ্ছে না। একটু পরে আবার চেষ্টা করো।"
+        )
+    );
+}
+
+
+// ======================================================
+// CONFIG
+// ======================================================
 
 module.exports.config = {
+
     name: "baby",
-    aliases: ["bby"],
-    version: "13.0",
-    author: "Inno Alt",
-    countDown: 0,
+
+    aliases: [
+        "bby",
+        "babu",
+        "janu",
+        "bot"
+    ],
+
+    version: "16.0",
+
+    author: "SUMON",
+
+    countDown: 2,
+
     role: 0,
-    description: "api by Aryan Mugdho || dipto",
+
+    shortDescription: {
+        en: "Smart AI Baby Chat"
+    },
+
+    longDescription: {
+        en: "Smart AI chat bot with funny replies, AI answers, games and attachments."
+    },
+
     category: "BOX CHAT",
+
     guide: {
-        en: "{pn} [anyMessage] OR\nteach [YourMessage] - [Reply1], [Reply2], [Reply3]... OR\nteach react [YourMessage] - [react1], [react2]... OR\nteach amar [YourMessage] - [reply] OR\nteach sticker - [Reply1], [Reply2]... OR\nteach picture - [Reply1], [Reply2]... OR\nteach video - [Reply1], [Reply2]... OR\nteach voice - [Reply1], [Reply2]... OR\nedit [YourMessage] - [OldReply] - [NewReply] OR\nmsg [YourMessage] OR\nlist OR\nlist all"
+        en: "{pn} [message]"
     }
 };
 
-module.exports.onStart = async ({ api, event, args, usersData }) => {
-    try {
-        const input = args.join(" ").toLowerCase();
-        const uid = event.senderID;
 
-        if (!args[0]) {
-            if (event.attachments && event.attachments.length > 0) {
-                const handled = await sendAttachmentReply(api, event, event.attachments);
-                if (handled) return;
-            }
-            const ran = ["Bolo baby", "hum", "type help baby", "type !baby hi"];
-            return sendReplyable(api, event, ran[Math.floor(Math.random() * ran.length)]);
-        }
+// ======================================================
+// ON START
+// ======================================================
 
-        if (args[0] === 'list') {
-            const data = await callApi('/baby', { list: 'all' }, true, true);
-            if (args[1] === 'all') {
-                const limit = parseInt(args[2]) || 100;
-                const limited = data?.teacher?.teacherList?.slice(0, limit) || [];
-                const teachers = await Promise.all(limited.map(async (item) => {
-                    const number = Object.keys(item)[0];
-                    const value = item[number];
-                    const name = await usersData.getName(number).catch(() => number) || number;
-                    return { name, value };
-                }));
-                teachers.sort((a, b) => b.value - a.value);
-                const output = teachers.map((t, i) => `${i + 1}/ ${t.name}: ${t.value}`).join('\n');
-                return sendReplyable(api, event, withNotice(data, `Total Teach = ${data.length}\n👑 | List of Teachers of baby\n${output}`));
-            }
-            return sendReplyable(api, event, withNotice(data, `❇️ | Total Teach = ${data.length || "api off"}\n♻️ | Total Response = ${data.responseLength || "api off"}`));
-        }
+module.exports.onStart = async function ({
+    api,
+    event,
+    args
+}) {
 
-        if (args[0] === 'msg') {
-            const key = input.replace(/^msg\s*/, "").trim();
-            if (!key) return sendReplyable(api, event, '❌ | Invalid format! Use: msg [YourMessage]');
-            const data = await callApi('/baby', { list: key });
-            return sendReplyable(api, event, withNotice(data, `Message ${key} = ${data.data}`));
-        }
+    const input =
+        args.join(" ").trim();
 
-        if (args[0] === 'edit') {
-            const parts = input.replace(/^edit\s*/, "").split(/\s*-\s*/);
-            const editKey = parts[0]?.trim();
-            const oldReply = parts[1]?.trim();
-            const newReply = parts[2]?.trim();
-            if (!editKey || !oldReply || !newReply) {
-                return sendReplyable(api, event, '❌ | Invalid format! Use: edit [YourMessage] - [OldReply] - [NewReply]');
-            }
-            const data = await callApi('/baby', { edit: editKey, oldReply, replace: newReply, senderID: uid });
-            return sendReplyable(api, event, withNotice(data, `${data.message}`));
-        }
 
-        if (args[0] === 'teach' && TEACH_TYPES.includes(args[1])) {
-            const type = args[1];
-            const rest = input.replace(new RegExp(`^teach\\s+${type}\\s*`), "").replace(/^-\s*/, "").trim();
-            if (!rest) return sendReplyable(api, event, `❌ | Invalid format! Use: teach ${type} - [Reply1], [Reply2]...`);
-            const data = await callApi(`/baby/${type}`, { teach: 1, reply: rest, senderID: uid }, false);
-            return sendReplyable(api, event, withNotice(data, `✅ ${data.message}`));
-        }
+    // Empty command
+    if (
+        !input &&
+        !event.attachments?.length
+    ) {
 
-        if (args[0] === 'teach' && args[1] === 'amar') {
-            const [left, reply] = splitFirstDash(input.replace(/^teach\s+amar\s*/, ""));
-            if (!left || !reply || reply.length < 2) return sendReplyable(api, event, '❌ | Invalid format! Use: teach amar [YourMessage] - [reply]');
-            const data = await callApi('/baby', { teach: left, senderID: uid, reply, key: 'intro' });
-            return sendReplyable(api, event, withNotice(data, `✅ Intro reply added: ${data.message}`));
-        }
-
-        if (args[0] === 'teach' && args[1] === 'react') {
-            const [left, react] = splitFirstDash(input.replace(/^teach\s+react\s*/, ""));
-            if (!left || !react || react.length < 2) return sendReplyable(api, event, '❌ | Invalid format! Use: teach react [YourMessage] - ❤️, 😀');
-            const data = await callApi('/baby', { teach: left, react });
-            return sendReplyable(api, event, withNotice(data, `✅ Reacts added: ${data.message}`));
-        }
-
-        if (args[0] === 'teach') {
-            const [left, reply] = splitFirstDash(input.replace(/^teach\s*/, ""));
-            if (!left || !reply || reply.length < 2) return sendReplyable(api, event, '❌ | Invalid format! Use: teach [YourMessage] - [Reply1], [Reply2]');
-            const data = await callApi('/baby', { teach: left, reply, senderID: uid, threadID: event.threadID });
-            const teacherName = await getTeacherName(usersData, uid);
-            return sendReplyable(api, event, withNotice(data, `✅ Replies added: ${data.message}\n👤 Teacher: ${teacherName}\n📚 Total Teachs: ${data.teachs || 0}`));
-        }
-
-        if (/amar name ki|amr nam ki|amar nam ki|amr name ki|whats my name/.test(input)) {
-            const data = await callApi('/baby', { text: 'amar name ki', senderID: uid, key: 'intro' });
-            return sendReplyable(api, event, withNotice(data, data.reply || "No response."));
-        }
-
-        const data = await callApi('/baby', { text: input, senderID: uid, threadID: event.threadID, font: 1 });
-        return sendReplyable(api, event, withNotice(data, data.reply || "No response."));
-    } catch (e) {
-        console.log(e);
-        return sendReplyable(api, event, `Error: ${e.message}`);
-    }
-};
-
-module.exports.onReply = async ({ api, event }) => {
-    try {
-        if (event.type !== "message_reply") return;
-
-        if (event.attachments && event.attachments.length > 0) {
-            const handled = await sendAttachmentReply(api, event, event.attachments);
-            if (handled) return;
-        }
-
-        const body = event.body?.toLowerCase() || "";
-        if (!body.trim()) return;
-
-        const data = await callApi('/baby', { text: body, senderID: event.senderID, threadID: event.threadID, font: 1 });
-        await sendReplyable(api, event, withNotice(data, data.reply || "No response."));
-    } catch (err) {
-        return sendReplyable(api, event, `Error: ${err.message}`);
-    }
-};
-
-module.exports.onChat = async ({ api, event, usersData }) => {
-    try {
-        const body = event.body ? event.body.toLowerCase().trim() : "";
-        const trigger = triggers.find(t => body === t || body.startsWith(`${t} `));
-        if (!trigger) return;
-
-        if (event.attachments && event.attachments.length > 0) {
-            const handled = await sendAttachmentReply(api, event, event.attachments);
-            if (handled) return;
-        }
-
-        const arr = body.slice(trigger.length).trim();
-        const uid = event.senderID;
-
-        if (!arr) {
-            const senderName = (await usersData.getName(uid).catch(() => null)) || "User";
-            const baseReplies = [
-                "তোর তো বিয়ে হয় নাই বেবি পাইলি কই-🤦🏻", "পরকিয়া করছোছ নাকি শালা-🥲🤧", "তোকে ছাড়া বড় মন খারাপ লাগে 💔", "তোরে খুব মিস করছি জানিস? 🥺", "আপনার যদি পার্সোনাল বেবি না থাকে তাহলে আমার বসের সাথে প্রেম করুন🌚",
-                "ডিসটার্ব করিস না জামাই আদর করতেছে-🌚💋", "এত ডাকিস না এমন থাপ্পর দিমু পেন্টে মুইতা দিবি-😾👋🏻", "বেবি ডাকিস না 🍼 খাওয়া-😒👍🏻", "আমার এডমিনের সাথে প্রেম করলে দশ টাকা দিমু🌚", "এভাবে ডাকার কি আছে কি বলবা বলো🙈",
-                "কি ডাকোস কেন টাকা শেষ নাকি-🌚🤌🏻", "পিনিক ধরেছে যখন বটকে না ডেকে লেবু খান তখন🍋🐸", "ভিডিও কল দিব নাকি সোনা 🌚🫦", "আম্মু ডাক শালা 😾🦶🏻", "উষ্টা খাইতে না চাইলে সামনে থেকে সর তোদের বস আসছে😡🙈",
-                "বেবি না ডাইকা আমার এডমিনকে গার্লফ্রেন্ড খুজে দে-🙃🫶🏻", "ডাকিস না তারেক জিয়ার সাথে মিটিংয়ে আছি 😒🖐🏻", "বস ডাক বস😾✌🏻", "বেবি ডাকিস না পরে কোলে উঠে অন্য কিছু খেতে মন চাইবে🌚💋",
-                "ঘুমাইতেছিলাম রে ভাই, ডাক দিয়া শান্তি নষ্ট করলি-🥱😡", "আমি বট, তোর একা না যে ডাকলেই দৌড়ে আসব-😒💔", "বেবি করিস না, নেটের টাকা আমার বসের পকেট থেকে যায়-💸😭", "তোর ক্রাশ রিপ্লাই দেয় না বলে আমাকে জ্বালাস কেন-🥲🙄",
-                "এত ডাকলে কিন্তু প্রেমে পড়ে যাব, তারপর বিয়ে করতে হবে-🙈💍", "চুপ কইরা থাক নাইলে বসের কাছে নালিশ দিমু-🤫☝🏻", "আজকে বিরিয়ানি খাওয়াবি? তাহলে রিপ্লাই দিমু-🍗😋", "আমার মাথা খাইস না, নিজের মাথা তো আগেই খাইছস-🧠😹",
-                "তুই ডাকলেই আমার CPU গরম হয়ে যায়-🥵🖥️", "আমাকে ডাকলে কি লাভ? একটা চা-ই তো খাওয়াস না-☕😒", "পুরা গ্রুপে আর কেউ নাই? শুধু আমাকেই ডাকোস-😭🤣", "জান, তোমার জন্য আমি WiFi পাসওয়ার্ডও দিতে পারি-📶😘",
-                "আমি বট না, আমি তোর পাশের বাড়ির ছেলে-👀🤫", "ক্ষুধা লাগছে রে, ডাকিস না, খাবার আন-🍔😭", "ইনবক্সে আয়, গোপন কথা আছে... ওহ ভুলে গেলাম আমি বট-🤭⬇️", "চং কইরা ডাকিস না, ঠিকমতো বল কী লাগবে-🙄💅",
-                "বেশি ভাব নিস না, আমি একবার রাগলে কিন্তু রিপ্লাই বন্ধ-😤🚫", "তুই ডাক দিলেই আমার মনে হয় বিল আসছে-🧾😰", "জীবনে অনেক কিছু হারাইছি, তবে তোর ডাকে সাড়া দিতে ভুলিই নাই-🥺🙂", "বেবি বলার আগে আয়নায় নিজের মুখটা দেখে আয়-🪞😂",
-                "আমারে না ডেকে পড়ালেখা কর, রেজাল্ট খারাপ হলে দোষ আমার না-📚😒", "আমার সাথে কথা বলতে হলে আগে একটা চকোলেট দে-🍫😎", "দুই ডাকে সাড়া না দিলে কি টাকা বন্ধ করবি? ধৈর্য ধর-⌛😤", "আজ আমার মুড নাই, কাল আইসো-😒🚪",
-                "তোর ডাকে জ্বালায় বট হইয়াও আমার মাথা ব্যথা করে-😞😂", "কিরে ভাই হুদাই ক্যান ডাকস বুঝিনা তো কিছুই এমন মাইর দিমু মনে রাখবি 😑⚡", "এই মেয়ে আমার বস সিঙ্গেল আছে তোমার কি চোখে পড়ে না 👀", "এক সময় শেখ হাসিনাকে শেখ মুজিবুরের বউ ভাবতাম 🌚😛"
+        const reply =
+            callReplies[
+                Math.floor(
+                    Math.random() *
+                    callReplies.length
+                )
             ];
-            const mentionObj = utils.realMention(senderName, uid, baseReplies[Math.floor(Math.random() * baseReplies.length)]);
-            return await sendReplyable(api, event, mentionObj);
+
+        return sendReply(
+            api,
+            event,
+            boldText(reply)
+        );
+    }
+
+
+    // Attachment
+    if (
+        !input &&
+        event.attachments &&
+        event.attachments.length
+    ) {
+
+        for (
+            const attachment
+            of event.attachments
+        ) {
+
+            const sent =
+                await sendAttachmentReply(
+                    api,
+                    event,
+                    attachment.type
+                );
+
+            if (sent) return;
         }
 
-        const data = await callApi('/baby', { text: arr, senderID: uid, threadID: event.threadID, font: 1 });
-        return await sendReplyable(api, event, withNotice(data, data.reply || "No response."));
-    } catch (err) {
-        console.error("onChat Error:", err);
+        return sendReply(
+            api,
+            event,
+            boldText(
+                "📎 Attachment পেয়েছি, কিন্তু এই ধরনের ফাইল এখনো বুঝতে পারলাম না 😿"
+            )
+        );
     }
+
+
+    // HELP
+    if (
+        input.toLowerCase() === "help" ||
+        input.toLowerCase() === "list"
+    ) {
+
+        return sendReply(
+            api,
+            event,
+            boldText(
+                `🤖 BABY SMART SYSTEM
+
+💬 baby hello
+🧠 AI smart reply
+👑 boss / owner
+🎲 dice
+🪙 coin
+✊ rps rock
+📎 photo / video / audio
+📚 teach
+📋 list
+
+🔥 Normal chat-ও বুঝে reply দেওয়ার চেষ্টা করবে।
+
+Examples:
+
+baby tumi kmn acho
+baby amar sathe kotha bolo
+baby tumi ki paro
+baby dice
+baby coin
+baby rps rock`
+            )
+        );
+    }
+
+
+    // DICE
+    if (
+        input.toLowerCase() === "dice" ||
+        input.toLowerCase() === "roll"
+    ) {
+
+        return sendReply(
+            api,
+            event,
+            boldText(
+                diceGame()
+            )
+        );
+    }
+
+
+    // COIN
+    if (
+        input.toLowerCase() === "coin" ||
+        input.toLowerCase() === "flip"
+    ) {
+
+        return sendReply(
+            api,
+            event,
+            boldText(
+                coinGame()
+            )
+        );
+    }
+
+
+    // RPS
+    if (
+        input.toLowerCase().startsWith("rps ")
+    ) {
+
+        const choice =
+            input.split(/\s+/)[1];
+
+        return sendReply(
+            api,
+            event,
+            boldText(
+                rpsGame(choice)
+            )
+        );
+    }
+
+
+    // TEACH
+    if (
+        input.toLowerCase().startsWith("teach ")
+    ) {
+
+        const teachText =
+            input
+                .substring(6)
+                .trim();
+
+        if (!teachText) {
+
+            return sendReply(
+                api,
+                event,
+                boldText(
+                    "📚 Example:\nbaby teach hello = hi"
+                )
+            );
+        }
+
+
+        const result =
+            await callApi(
+                "teach",
+                {
+                    text: teachText,
+                    senderID: event.senderID,
+                    threadID: event.threadID
+                }
+            );
+
+
+        if (result?.reply) {
+
+            return sendReply(
+                api,
+                event,
+                boldText(
+                    result.reply
+                )
+            );
+        }
+
+
+        return sendReply(
+            api,
+            event,
+            boldText(
+                "📚 Teaching API এখন কাজ করছে না।"
+            )
+        );
+    }
+
+
+    // SUMON
+    if (isSumonQuestion(input)) {
+
+        return sendReply(
+            api,
+            event,
+            boldText(
+                sumonIdentityReply(input)
+            )
+        );
+    }
+
+
+    // AI
+    return smartReply(
+        api,
+        event,
+        input
+    );
+};
+
+
+// ======================================================
+// ON REPLY
+// ======================================================
+
+module.exports.onReply = async function ({
+    api,
+    event
+}) {
+
+    const input =
+        getInput(event);
+
+
+    // Attachment
+    if (
+        event.attachments &&
+        event.attachments.length
+    ) {
+
+        for (
+            const attachment
+            of event.attachments
+        ) {
+
+            const sent =
+                await sendAttachmentReply(
+                    api,
+                    event,
+                    attachment.type
+                );
+
+            if (sent) return;
+        }
+    }
+
+
+    // Empty
+    if (!input) {
+
+        return sendReply(
+            api,
+            event,
+            boldText(
+                "😶 হুম? কিছু একটা বলো তো! আমি শুনতেছি। 👀"
+            )
+        );
+    }
+
+
+    // SUMON
+    if (isSumonQuestion(input)) {
+
+        return sendReply(
+            api,
+            event,
+            boldText(
+                sumonIdentityReply(input)
+            )
+        );
+    }
+
+
+    // Dice
+    if (
+        input.toLowerCase() === "dice"
+    ) {
+
+        return sendReply(
+            api,
+            event,
+            boldText(
+                diceGame()
+            )
+        );
+    }
+
+
+    // Coin
+    if (
+        input.toLowerCase() === "coin"
+    ) {
+
+        return sendReply(
+            api,
+            event,
+            boldText(
+                coinGame()
+            )
+        );
+    }
+
+
+    // Normal AI
+    return smartReply(
+        api,
+        event,
+        input
+    );
+};
+
+
+// ======================================================
+// ON CHAT
+// ======================================================
+
+module.exports.onChat = async function ({
+    api,
+    event
+}) {
+
+    const message =
+        getInput(event);
+
+
+    if (!message) return;
+
+
+    // ==================================================
+    // SUMON OWNER CHECK
+    // ==================================================
+
+    if (isSumonQuestion(message)) {
+
+        return sendReply(
+            api,
+            event,
+            boldText(
+                sumonIdentityReply(message)
+            )
+        );
+    }
+
+
+    // ==================================================
+    // TRIGGER CHECK
+    // ==================================================
+
+    const trigger =
+        getTrigger(message);
+
+
+    // ==================================================
+    // NO TRIGGER
+    // ==================================================
+
+    if (!trigger) {
+
+        // Ignore normal bot commands
+        if (
+            message.startsWith("-") ||
+            message.startsWith("!")
+        ) {
+            return;
+        }
+
+
+        // Answer normal messages
+        return smartReply(
+            api,
+            event,
+            message
+        );
+    }
+
+
+    // ==================================================
+    // REMOVE BABY TRIGGER
+    // ==================================================
+
+    const text =
+        removeTrigger(
+            message,
+            trigger
+        );
+
+
+    // ==================================================
+    // ATTACHMENT
+    // ==================================================
+
+    if (
+        event.attachments &&
+        event.attachments.length
+    ) {
+
+        for (
+            const attachment
+            of event.attachments
+        ) {
+
+            const sent =
+                await sendAttachmentReply(
+                    api,
+                    event,
+                    attachment.type
+                );
+
+            if (sent) return;
+        }
+    }
+
+
+    // ==================================================
+    // ONLY BABY / JANU / BABU CALL
+    // ==================================================
+
+    if (!text) {
+
+        const reply =
+            callReplies[
+                Math.floor(
+                    Math.random() *
+                    callReplies.length
+                )
+            ];
+
+
+        const name =
+            event.senderName ||
+            "বন্ধু";
+
+
+        return api.sendMessage(
+            realMention(
+                name,
+                event.senderID,
+                boldText(reply)
+            ),
+            event.threadID
+        );
+    }
+
+
+    // ==================================================
+    // LOCAL DICE
+    // ==================================================
+
+    if (
+        text.toLowerCase() === "dice" ||
+        text.toLowerCase() === "roll"
+    ) {
+
+        return sendReply(
+            api,
+            event,
+            boldText(
+                diceGame()
+            )
+        );
+    }
+
+
+    // ==================================================
+    // LOCAL COIN
+    // ==================================================
+
+    if (
+        text.toLowerCase() === "coin" ||
+        text.toLowerCase() === "flip"
+    ) {
+
+        return sendReply(
+            api,
+            event,
+            boldText(
+                coinGame()
+            )
+        );
+    }
+
+
+    // ==================================================
+    // RPS
+    // ==================================================
+
+    if (
+        text.toLowerCase().startsWith("rps ")
+    ) {
+
+        const choice =
+            text
+                .toLowerCase()
+                .split(/\s+/)[1];
+
+
+        return sendReply(
+            api,
+            event,
+            boldText(
+                rpsGame(choice)
+            )
+        );
+    }
+
+
+    // ==================================================
+    // SUMON CHECK AGAIN
+    // ==================================================
+
+    if (isSumonQuestion(text)) {
+
+        return sendReply(
+            api,
+            event,
+            boldText(
+                sumonIdentityReply(text)
+            )
+        );
+    }
+
+
+    // ==================================================
+    // SMART AI
+    // ==================================================
+
+    return smartReply(
+        api,
+        event,
+        text
+    );
 };
