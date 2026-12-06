@@ -84,9 +84,9 @@ Watch the full setup and usage tutorial on YouTube by clicking the thumbnail bel
 
 <div align="center">
 
-### 𝙎𝙐𝙈𝙊𝙉 • سُمون
+### 𝐅𝐀𝐇𝐀𝐃 . فهد
 
-**Ahmed Sumon**
+## Fahad Mridha**
 
 **Bot Owner & Developer**
 
@@ -94,9 +94,9 @@ Watch the full setup and usage tutorial on YouTube by clicking the thumbnail bel
 
 | Information | Details |
 |---|---|
-| 👑 Name | Ahmed Sumon |
-| 🎯 Nickname | Sumon / Prime |
-| 📍 Hometown | Mymensingh, Bangladesh |
+| 👑 Name | Fahad mridha |
+| 🎯 Nickname | fahuu / Prime |
+| 📍 Hometown | Brahmanbaria, Bangladesh |
 | 🤖 Project | Shizu Bot |
 | 👑 Role | Owner / Developer |
 
@@ -106,11 +106,11 @@ Watch the full setup and usage tutorial on YouTube by clicking the thumbnail bel
 
 <div align="center">
 
-[![Facebook](https://img.shields.io/badge/Facebook-Ahmed%20Sumon-1877F2?style=for-the-badge&logo=facebook&logoColor=white)](https://facebook.com/Ahmedsumon8790)
+[![Facebook](https://img.shields.io/badge/Facebook-Ahmed%20Sumon-1877F2?style=for-the-badge&logo=facebook&logoColor=white)](https://www.facebook.com/share/1TP8AsCoUz/)
 
-[![Instagram](https://img.shields.io/badge/Instagram-sumonahmed7890-E4405F?style=for-the-badge&logo=instagram&logoColor=white)](https://instagram.com/sumonahmed7890)
+[![Instagram](https://img.shields.io/badge/Instagram-sumonahmed7890-E4405F?style=for-the-badge&logo=instagram&logoColor=white)](https://www.instagram.com/azyxrez?fqnt=enF1MnllbHEyemEx)
 
-[![TikTok](https://img.shields.io/badge/TikTok-ahmed__sumon6749-000000?style=for-the-badge&logo=tiktok&logoColor=white)](https://www.tiktok.com/@ahmed_sumon6749)
+[![TikTok](https://img.shields.io/badge/TikTok-ahmed__sumon6749-000000?style=for-the-badge&logo=tiktok&logoColor=white)](https://www.tiktok.com/@voice_of_fahad25) 
 
 [![YouTube](https://img.shields.io/badge/YouTube-mrsumon6749-FF0000?style=for-the-badge&logo=youtube&logoColor=white)](https://youtube.com/@mrsumon6749)
 
