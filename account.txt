@@ -11,12 +11,12 @@
         "session": false,
         "firstPartyDomain": "",
         "partitionKey": null,
-        "expirationDate": 1828503699.474,
+        "expirationDate": 1831094591.395,
         "storeId": null
     },
     {
         "name": "datr",
-        "value": "XArsahLW8eDXTMRIELdPyYMK",
+        "value": "muQUa7lFZ8x2p_vPD3KXTpdh",
         "domain": ".facebook.com",
         "hostOnly": false,
         "path": "/",
@@ -26,12 +26,12 @@
         "session": false,
         "firstPartyDomain": "",
         "partitionKey": null,
-        "expirationDate": 1831060389.994,
+        "expirationDate": 1831091353.487,
         "storeId": null
     },
     {
         "name": "fr",
-        "value": "1RSsjYC8HxOgqorU0.AWcqxJSmqC-jdHwU39Y9u39l_u9MY4ApXCnWoPYvcGN3Ul3tPdc.BrFFyM..AAA.0.0.BrFQxv.AWdAuepwziBTUBmObyGdnfBWkIo",
+        "value": "0bxqsTwvsnDAuYsPn.AWdQuKm9ftJuLZh2v7adl_8bKcKx5aV1fyRS9x-4TVVxVFF0GMo.BrFOSa..AAA.0.0.BrFQ0u.AWdwgFrCYWG3BYy5iXEYXowEGO8",
         "domain": ".facebook.com",
         "hostOnly": false,
         "path": "/",
@@ -41,12 +41,12 @@
         "session": false,
         "firstPartyDomain": "",
         "partitionKey": null,
-        "expirationDate": 1804317550.708,
+        "expirationDate": 1804317741.918,
         "storeId": null
     },
     {
         "name": "vpd",
-        "value": "v1%3B824x420x1.7142857142857142",
+        "value": "v1%3B745x396x2.727272727272727",
         "domain": ".facebook.com",
         "hostOnly": false,
         "path": "/",
@@ -56,12 +56,12 @@
         "session": false,
         "firstPartyDomain": "",
         "partitionKey": null,
-        "expirationDate": 1801725560,
+        "expirationDate": 1801725742,
         "storeId": null
     },
     {
         "name": "xs",
-        "value": "32%3A0drp7piDX5d2kg%3A2%3A1796509468%3A-1%3A-1",
+        "value": "44%3Ax0Wyh9vOmD0TJA%3A2%3A1796541704%3A-1%3A-1",
         "domain": ".facebook.com",
         "hostOnly": false,
         "path": "/",
@@ -71,12 +71,12 @@
         "session": false,
         "firstPartyDomain": "",
         "partitionKey": null,
-        "expirationDate": 1828045469.931,
+        "expirationDate": 1828077705.684,
         "storeId": null
     },
     {
         "name": "fbl_st",
-        "value": "101732568%3BT%3A29942359",
+        "value": "100619637%3BT%3A29942380",
         "domain": ".facebook.com",
         "hostOnly": false,
         "path": "/",
@@ -86,12 +86,12 @@
         "session": false,
         "firstPartyDomain": "",
         "partitionKey": null,
-        "expirationDate": 1828077560,
+        "expirationDate": 1828078807,
         "storeId": null
     },
     {
         "name": "locale",
-        "value": "en_US",
+        "value": "en_GB",
         "domain": ".facebook.com",
         "hostOnly": false,
         "path": "/",
@@ -101,12 +101,26 @@
         "session": false,
         "firstPartyDomain": "",
         "partitionKey": null,
-        "expirationDate": 1797101279.971,
+        "expirationDate": 1797136232.142,
+        "storeId": null
+    },
+    {
+        "name": "m_pixel_ratio",
+        "value": "1",
+        "domain": ".facebook.com",
+        "hostOnly": false,
+        "path": "/",
+        "secure": true,
+        "httpOnly": false,
+        "sameSite": null,
+        "session": true,
+        "firstPartyDomain": "",
+        "partitionKey": null,
         "storeId": null
     },
     {
         "name": "c_user",
-        "value": "61597238101223",
+        "value": "100090422564213",
         "domain": ".facebook.com",
         "hostOnly": false,
         "path": "/",
@@ -116,12 +130,12 @@
         "session": false,
         "firstPartyDomain": "",
         "partitionKey": null,
-        "expirationDate": 1828045469.931,
+        "expirationDate": 1828077705.684,
         "storeId": null
     },
     {
         "name": "dpr",
-        "value": "1.7142857142857142",
+        "value": "2.727272727272727",
         "domain": ".facebook.com",
         "hostOnly": false,
         "path": "/",
@@ -131,12 +145,12 @@
         "session": false,
         "firstPartyDomain": "",
         "partitionKey": null,
-        "expirationDate": 1797104641,
+        "expirationDate": 1797146363,
         "storeId": null
     },
     {
         "name": "pas",
-        "value": "61596160684067%3A3Z2lBjZWkP%2C61596291030549%3Ai2rre3adXE%2C61596484102679%3AiOpsIOogCc%2C61590404816256%3AI6uNu3tnSJ%2C61597225379377%3AXKZl7xYoRs%2C61597332055528%3AJEKqt7crgN%2C61597051479226%3AdevcXDWqZJ%2C61595760301468%3ApB8WWri3mY%2C61597238101223%3AwZt9Gf7fgF",
+        "value": "100090422564213%3AQfz7gG03gg",
         "domain": ".facebook.com",
         "hostOnly": false,
         "path": "/",
@@ -146,7 +160,7 @@
         "session": false,
         "firstPartyDomain": "",
         "partitionKey": null,
-        "expirationDate": 1831101550.708,
+        "expirationDate": 1831101741.918,
         "storeId": null
     },
     {
@@ -161,12 +175,12 @@
         "session": false,
         "firstPartyDomain": "",
         "partitionKey": null,
-        "expirationDate": 1828503699.474,
+        "expirationDate": 1831094591.395,
         "storeId": null
     },
     {
         "name": "sb",
-        "value": "XArsauoQpvotvH4YDv0hX8GN",
+        "value": "muQUaySIzt4amoqpri98uaJm",
         "domain": ".facebook.com",
         "hostOnly": false,
         "path": "/",
@@ -176,12 +190,26 @@
         "session": false,
         "firstPartyDomain": "",
         "partitionKey": null,
-        "expirationDate": 1831069469.931,
+        "expirationDate": 1831101705.684,
+        "storeId": null
+    },
+    {
+        "name": "wd",
+        "value": "396x867",
+        "domain": ".facebook.com",
+        "hostOnly": false,
+        "path": "/",
+        "secure": true,
+        "httpOnly": false,
+        "sameSite": null,
+        "session": true,
+        "firstPartyDomain": "",
+        "partitionKey": null,
         "storeId": null
     },
     {
         "name": "wl_cbv",
-        "value": "v2%3Bclient_version%3A3379%3Btimestamp%3A1796541551",
+        "value": "v2%3Bclient_version%3A3379%3Btimestamp%3A1796541742",
         "domain": ".facebook.com",
         "hostOnly": false,
         "path": "/",
@@ -191,7 +219,7 @@
         "session": false,
         "firstPartyDomain": "",
         "partitionKey": null,
-        "expirationDate": 1804317552,
+        "expirationDate": 1804317742,
         "storeId": null
     }
 ]
