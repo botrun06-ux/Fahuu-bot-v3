@@ -84,9 +84,9 @@ Watch the full setup and usage tutorial on YouTube by clicking the thumbnail bel
 
 <div align="center">
 
-### 𝐅𝐀𝐇𝐀𝐃 . فهد
+### 𝐅𝐀𝐇𝐀𝐃  •  فهد
 
-## Fahad Mridha**
+### Fahad Mridha**
 
 **Bot Owner & Developer**
 
