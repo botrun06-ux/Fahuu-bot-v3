@@ -106,11 +106,11 @@ Watch the full setup and usage tutorial on YouTube by clicking the thumbnail bel
 
 <div align="center">
 
-[![Facebook](https://img.shields.io/badge/Facebook-Ahmed%20Sumon-1877F2?style=for-the-badge&logo=facebook&logoColor=white)](https://www.facebook.com/share/1TP8AsCoUz/)
+[![Facebook](https://img.shields.io/badge/Facebook-Fahad%20mridha-1877F2?style=for-the-badge&logo=facebook&logoColor=white)](https://www.facebook.com/share/1TP8AsCoUz/)
 
 [![Instagram](https://img.shields.io/badge/Instagram-sumonahmed7890-E4405F?style=for-the-badge&logo=instagram&logoColor=white)](https://www.instagram.com/azyxrez?fqnt=enF1MnllbHEyemEx)
 
-[![TikTok](https://img.shields.io/badge/TikTok-ahmed__sumon6749-000000?style=for-the-badge&logo=tiktok&logoColor=white)](https://www.tiktok.com/@voice_of_fahad25) 
+[![TikTok](https://img.shields.io/badge/TikTok-voice_of_fahad25-000000?style=for-the-badge&logo=tiktok&logoColor=white)](https://www.tiktok.com/@voice_of_fahad25) 
 
 [![YouTube](https://img.shields.io/badge/YouTube-mrsumon6749-FF0000?style=for-the-badge&logo=youtube&logoColor=white)](https://youtube.com/@mrsumon6749)
 
